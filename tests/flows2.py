@@ -1,10 +1,10 @@
 import asyncio
 from playwright.async_api import async_playwright
-B='http://localhost:5173/#'
+from _pronet import B, launch, new_page, out_path
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
-        page = await (await b.new_context(viewport={'width':1100,'height':900})).new_page()
+        b = await launch(p)
+        page = await new_page(b)
         errs=[]; page.on('pageerror', lambda e: errs.append(str(e)))
         ok = lambda n, c: print(('PASS ' if c else 'FAIL ')+n)
         await page.goto(B+'/'); await page.evaluate("localStorage.clear()"); await page.goto(B+'/home'); await page.wait_for_timeout(400)

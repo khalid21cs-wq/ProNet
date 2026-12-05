@@ -1,13 +1,13 @@
 # New in the updated wireframes: poll posts, block + also report, language screen, download data, host tools, offline banner, recruiter home.
 import asyncio
 from playwright.async_api import async_playwright
-B = 'http://localhost:5173/#'
+from _pronet import B, launch, new_page, out_path
 res = []
 def ok(n, c): res.append((n, bool(c))); print(('PASS ' if c else 'FAIL ') + n)
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
-        page = await (await b.new_context(viewport={'width': 1100, 'height': 900})).new_page()
+        b = await launch(p)
+        page = await new_page(b)
         errs = []; page.on('pageerror', lambda e: errs.append(str(e)))
         await page.goto(B + '/'); await page.evaluate('localStorage.clear()'); await page.reload(); await page.wait_for_timeout(400)
         dev = page.locator('.device')

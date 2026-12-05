@@ -1,10 +1,10 @@
 import asyncio
 from playwright.async_api import async_playwright
-B='http://localhost:5173/#'
+from _pronet import B, launch, new_page, out_path
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
-        page = await (await b.new_context(viewport={'width':1100,'height':900})).new_page()
+        b = await launch(p)
+        page = await new_page(b)
         errs=[]
         page.on('pageerror', lambda e: errs.append(str(e)))
         page.on('console', lambda m: errs.append(m.text) if m.type=='error' else None)
@@ -72,7 +72,7 @@ async def main():
         await page.goto(B+'/u/hassan.a'); await page.wait_for_timeout(900)
         await dev.locator('button:has-text("Vouch")').first.click(); await page.wait_for_timeout(300)
         txt = await dev.locator('[role=alertdialog]').all_inner_texts()
-        await dev.screenshot(path='/home/claude/qa/vouchfail.png')
+        await dev.screenshot(path=out_path('vouchfail.png'))
         print('URL', page.url)
         print('STATE', await page.evaluate("(() => { const s = JSON.parse(localStorage.getItem('pronet.v1.state')); return [s.persona, s.connections.map(c => c.userId).join(','), s.blocked.join(',')]; })()"))
         ok('new account cannot vouch', any('7' in x for x in txt) or print('DEBUG', txt, await dev.locator('.toast').all_inner_texts()))
