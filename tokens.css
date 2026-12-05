@@ -1,4 +1,4 @@
-/* ProNet design tokens — generated from tokens.json (20 Nov 2026) */
+/* ProNet design tokens. Generated from tokens.json by scripts/build-tokens.mjs. Do not edit by hand: run `npm run tokens`. */
 :root {
   --navy: #22294A;  /* Official brand colour = trust (the designer's navy, matching the ProNet logo). Logo, top bars, headings, verification badges, recruiter screens, splash and dark backgrounds. White text on navy: 14.2:1. */
   --navy-deep: #171C35;  /* Pressed state of navy surfaces and the darkest backgrounds (Bloom viewer, status bar areas). White text on it: 16.8:1. */
@@ -37,6 +37,33 @@
   --radius-pill: 999px;
   --shadow-card: 0 1px 2px rgba(15, 37, 82, 0.06);
   --shadow-sheet: 0 -8px 24px rgba(15, 37, 82, 0.12);
+  /* Breakpoints: for reference and JS only. Media queries use the @custom-media names in src/styles/media.css. */
+  --bp-tablet: 640px;  /* Tablet and up: navigation moves from the bottom tab bar to a side rail. */
+  --bp-tablet-landscape: 900px;  /* Wide tablets: list + detail screens (Messages, Opportunities) show both panes. */
+  --bp-desktop: 1024px;  /* Desktop: side bar with labels, two-column layouts. */
+  --bp-wide: 1440px;  /* Wide desktop: adds the right side panel (three columns). */
+  --nav-rail-width: 80px;  /* Tablet navigation rail (icon + short label). */
+  --sidebar-width: 248px;  /* Desktop navigation side bar (icon + label). */
+  --aside-width: 320px;  /* Right side panel on wide screens (suggestions, profile summary). */
+  --list-pane-width: 360px;  /* List column of list + detail screens (Messages, Opportunities, Settings). */
+  --content-feed: 680px;  /* Max width of the feed and other single-column streams. */
+  --content-reading: 760px;  /* Max width of reading screens: profile, job detail, settings pages. */
+  --content-page: 1280px;  /* Max width of the whole page on large screens. */
+  --form-card-width: 440px;  /* Sign-up and sign-in card on tablet and up. */
+  --dialog-sm: 420px;  /* Max width of confirm dialogs (Modal). */
+  --dialog-md: 520px;  /* Max width of sheets shown as centred dialogs on tablet and up. */
+  --gutter-mobile: 16px;  /* Page side margin on mobile (same as space-4). */
+  --gutter-tablet: 24px;  /* Page side margin on tablet. */
+  --gutter-desktop: 32px;  /* Page side margin on desktop and wide. */
+  --header-height: 56px;  /* Screen header bar. */
+  --tabbar-height: 64px;  /* Bottom tab bar on mobile (plus the safe-area inset). */
+  --z-raised: 1;  /* Items lifted above their neighbours inside a screen. */
+  --z-sticky: 2;  /* Sticky headers and footers inside a screen. */
+  --z-popover: 5;  /* Menus and tooltips attached to an element. */
+  --z-nav: 10;  /* Tab bar, navigation rail and side bar. */
+  --z-overlay: 40;  /* Dimmed backdrop behind sheets and dialogs. */
+  --z-dialog: 41;  /* Sheets and dialogs. */
+  --z-toast: 60;  /* Toasts and the update banner, above everything. */
 }
 .text-display { font-family: var(--font-sans); font-size: 28px; line-height: 34px; font-weight: 700; }
 .text-title { font-family: var(--font-sans); font-size: 22px; line-height: 28px; font-weight: 700; }

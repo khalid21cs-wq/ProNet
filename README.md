@@ -58,7 +58,7 @@ Switch **language** (English / العربية), **persona** (verified student ·
 
 ## Tech
 
-React 18 + TypeScript (strict) + Vite + React Router (hash routes, so it works on any static host). No UI framework — a small design system in `src/styles/global.css` and `src/components/`, based on the wireframe kit (Inter / IBM Plex Sans Arabic, grayscale + one teal accent, 8-pt grid).
+React 18 + TypeScript (strict) + Vite + React Router (hash routes, so it works on any static host). No UI framework — a small design system in `src/styles/global.css` and `src/components/`, built on the brand tokens in `tokens.json` (IBM Plex Sans / IBM Plex Sans Arabic, navy + teal, 8-pt grid). After editing `tokens.json`, run `npm run tokens` to regenerate `tokens.css`, `src/styles/media.css` and `src/styles/breakpoints.ts`.
 
 It is a **mobile-first web app**. The approved doc targets iOS + Android: the team can either wrap this build with Capacitor for the stores, or rebuild the screens natively (React Native / Flutter) using this as the working reference — the rules, copy, data shapes and API contract carry over either way. (Platform choice is one of the open questions in the approved doc.)
 

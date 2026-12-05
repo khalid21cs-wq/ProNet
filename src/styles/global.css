@@ -1,38 +1,39 @@
-/* ProNet v1 — design tokens + components.
-   Based on the Wireframes v2 kit: Inter, grayscale + one accent (teal), 8-pt grid, 50px main buttons,
-   ≥44px tap targets, body 16/23, status never by colour alone, WCAG 2.1 AA contrast.
+/* ProNet v1 — components.
+   Design tokens come from /tokens.css (generated from tokens.json, loaded before this file).
+   Breakpoint names (@media (--tablet) etc.) come from ./media.css.
+   Tap targets ≥44px, status never by colour alone, WCAG 2.1 AA contrast.
    Layout uses logical properties (inline-start/end) so RTL works automatically. */
+@import './media.css';
 
+/* Legacy variable names used across the components, mapped onto the brand tokens.
+   --navy, --teal, --teal-bright, --ink and --line come straight from tokens.css.
+   New code should use the brand token names directly. */
 :root {
-  --navy: #1e2a4a;
-  --navy-2: #2c3a63;
-  --teal: #0d8478;          /* 4.58:1 on white — buttons & links */
-  --teal-ink: #0a6d63;
-  --teal-bright: #14a89b;   /* decorative only (rings, petals) */
-  --teal-50: #e7f5f3;
-  --teal-100: #cdebe6;
-  --ink: #111827;
+  --teal-ink: var(--teal-pressed);
+  --teal-50: var(--teal-tint);
+  --muted: var(--ink-muted);
+  --faint: var(--ink-disabled);
+  --bg: var(--surface);
+  --bg-2: var(--surface-muted);
+  --red: var(--danger); --red-50: var(--danger-soft);
+  --amber: var(--warning); --amber-50: var(--warning-soft);
+  --green: var(--success); --green-50: var(--success-soft);
+  --r: var(--radius-md); --r-lg: var(--radius-lg); --r-xl: var(--radius-xl);
+  --shadow: var(--shadow-card);
+  --font: var(--font-sans);
+  --font-ar: var(--font-arabic);
+  --tabbar-h: var(--tabbar-height);
+
+  /* Not in the brand palette yet. Each one goes when the component using it is aligned
+     (status pills, badges, inputs, chips) — see the responsive/PWA plan, step 6. */
   --ink-2: #374151;
-  --muted: #5f6673;
-  --faint: #9aa1ad;
-  --line: #e5e7eb;
   --line-2: #d6d9df;
-  --bg: #ffffff;
-  --bg-2: #f3f4f6;
   --band: #eff0f2;
-  --red: #c53030; --red-50: #fdecec;
-  --amber: #8a5a00; --amber-50: #fdf3dc;
   --blue: #2b6cb0; --blue-50: #e8f0fb;
-  --green: #2f855a; --green-50: #e7f5ec;
   --purple: #6b46c1; --purple-50: #f0ebfb;
   --gold: #b7860f; --gold-50: #fbf3dd;
   --grey-pill: #eceef1;
-  --r-sm: 8px; --r: 12px; --r-lg: 16px; --r-xl: 24px;
-  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
   --shadow-lg: 0 20px 50px rgba(16, 24, 40, .18);
-  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-ar: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif;
-  --tabbar-h: 64px;
 }
 
 * { box-sizing: border-box; }

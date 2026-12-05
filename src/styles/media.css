@@ -1,0 +1,10 @@
+/* Generated from tokens.json by scripts/build-tokens.mjs. Do not edit by hand: run `npm run tokens`. */
+/* Mobile-first: write mobile styles first, then wrap larger layouts in @media (--tablet) etc. */
+@custom-media --mobile (max-width: 639.98px);
+@custom-media --tablet (min-width: 640px);
+@custom-media --tablet-landscape (min-width: 900px);
+@custom-media --desktop (min-width: 1024px);
+@custom-media --wide (min-width: 1440px);
+@custom-media --can-hover (hover: hover) and (pointer: fine);
+@custom-media --standalone (display-mode: standalone);
+@custom-media --reduced-motion (prefers-reduced-motion: reduce);
