@@ -37,7 +37,7 @@ function AdminLogin() {
   const [role, setRole] = useState<'admin' | 'moderator'>('admin');
   const [err, setErr] = useState(false);
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'var(--navy)', padding: 20 }}>
+    <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: 'var(--navy)', padding: 20 }}>
       <div className="panel" style={{ width: 'min(420px, 100%)', background: '#fff', borderRadius: 20, padding: 28 }}>
         <div className="row" style={{ marginBottom: 20 }}><span style={{ background: 'var(--navy)', borderRadius: 12, padding: 6, display: 'inline-grid' }}><FlowerMark size={32} /></span><div><div className="bold">ProNet</div><div className="small muted">{t('admin.panel')}</div></div></div>
         {step === 1 ? (

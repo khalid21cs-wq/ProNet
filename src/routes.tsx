@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Suspense, lazy, type ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useStore } from '@/store/store';
 import * as On from './screens/onboarding/Onboarding';
@@ -13,7 +13,8 @@ import { Blocked, CareerPush, ChangePassword, DownloadData, LanguageScreen, Sess
 import { RecruiterPlans, StudentPlus } from './screens/pay/Pay';
 import { JoinEmployer, RecruiterBuild, RecruiterCompany, RecruiterEmail, RecruiterPreview, RecruiterStart, RecruiterStatus } from './screens/recruiter/Recruiter';
 import { Applicants, Campaign, Candidate, CompanyPage, Team, VideoPost, Workspace, WorkspaceJobs } from './screens/workspace/Workspace';
-import { DevPage } from './dev/DevPanel';
+// Dev server only (see vite.config.ts): the prototype tools page is not bundled in builds.
+const DevPage = __PROTOTYPE__ ? lazy(() => import('./dev/DevPanel').then((m) => ({ default: m.DevPage }))) : null;
 
 function Auth({ children }: { children: ReactNode }) {
   const authed = useStore((s) => s.authed);
@@ -112,7 +113,7 @@ export function AppRoutes() {
       <Route path="/workspace/campaign" element={a(<Campaign />)} />
       <Route path="/company/:id" element={a(<CompanyPage />)} />
 
-      <Route path="/dev" element={<DevPage />} />
+      {DevPage ? <Route path="/dev" element={<Suspense fallback={null}><DevPage /></Suspense>} /> : null}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

@@ -102,7 +102,9 @@ export function Settings() {
           <Row title={<span className="row-sm"><LogOut size={16} />{t('act.signOut')}</span>} onClick={() => { signOut(); nav('/welcome', { replace: true }); }} />
           <Row danger title={t('settings.delete')} desc={t('settings.deleteDesc')} onClick={() => setDel(true)} />
         </Group>
-        <button type="button" className="link small" style={{ justifySelf: 'center' }} onClick={() => nav('/dev')}>{t('settings.prototypeTools')}</button>
+        {__PROTOTYPE__ ? (
+          <button type="button" className="link small" style={{ justifySelf: 'center' }} onClick={() => nav('/dev')}>{t('settings.prototypeTools')}</button>
+        ) : null}
       </div>
       <DeleteModal open={del} onClose={() => setDel(false)} />
     </Screen>

@@ -5,8 +5,13 @@ import path from 'node:path';
 
 // `npm run build` -> normal static build (dist/)
 // `npm run build:single` -> one self-contained index.html (dist-single/) for sharing a clickable preview
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, command }) => ({
   plugins: mode === 'single' ? [react(), viteSingleFile()] : [react()],
   resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
+  define: {
+    // Prototype tools (phone frame, prototype panel, /dev page) exist only on the dev server.
+    // In every build this is the literal `false`, so their code is left out of the bundle entirely.
+    __PROTOTYPE__: JSON.stringify(command === 'serve'),
+  },
   build: mode === 'single' ? { outDir: 'dist-single', assetsInlineLimit: 100000000 } : { outDir: 'dist' },
 }));

@@ -51,19 +51,40 @@ img { max-width: 100%; display: block; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 [dir='rtl'] .flip { transform: scaleX(-1); }
 
-/* ---------- Stage + device frame (desktop preview) ---------- */
+/* ---------- App container (shared by the app shell and the phone frame) ---------- */
+.app { position: absolute; inset: 0; overflow: hidden; }
+
+/* ---------- App shell: the real app, filling the window at every size ----------
+   Write responsive rules under .shell, e.g. @media (--desktop) { .shell .feed { … } }.
+   The dev-only phone frame has no .shell, so it always keeps the mobile layout. */
+html:has(.shell) body { background: var(--surface); }
+.shell {
+  height: 100vh; height: 100dvh;
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'main';
+  /* Keep content clear of the notch and home bar. Physical sides on purpose: the notch doesn't flip in RTL. */
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+.shell > .app { grid-area: main; position: relative; inset: auto; min-width: 0; min-height: 0; }
+@media (--tablet) {
+  html:has(.shell) body { background: var(--surface-muted); }
+  /* Interim, until the navigation rail (step 3) and per-screen layouts (step 6):
+     larger screens show the app as one centred column. */
+  .shell { grid-template-columns: minmax(0, var(--content-reading)); justify-content: center; }
+  .shell > .app { background: var(--surface); border-inline: 1px solid var(--line); }
+}
+
+/* ---------- Phone frame + prototype panel (dev server only, ?frame=phone) ---------- */
 .stage { min-height: 100%; display: flex; align-items: center; justify-content: center; gap: 28px; padding: 20px; }
 .device {
-  position: relative; width: 390px; height: min(844px, calc(100vh - 40px)); background: var(--bg);
+  position: relative; width: 390px; height: min(844px, calc(100vh - 40px)); height: min(844px, calc(100dvh - 40px)); background: var(--bg);
   border-radius: 46px; border: 10px solid #0f1115; box-shadow: var(--shadow-lg); overflow: hidden; flex: none;
 }
-.app { position: absolute; inset: 0; overflow: hidden; }
 @media (max-width: 760px) {
   body { background: var(--bg); }
   .stage { padding: 0; display: block; }
-  .device { width: 100vw; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
+  .device { width: 100vw; height: 100vh; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
   /* Keep content clear of the notch and home bar on full-screen phones. */
-  .app { inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+  .device > .app { inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
   .devpanel { display: none !important; }
 }
 
@@ -560,7 +581,7 @@ html[lang='ar'] .carousel .eyebrow { letter-spacing: 0; }
 .push-card { background: rgba(255,255,255,.95); color: var(--ink); border-radius: 22px; padding: 14px 16px; margin: 0 14px; text-align: start; width: calc(100% - 28px); }
 
 /* ---------- Dev panel (desktop preview only) ---------- */
-.devpanel { width: 300px; max-height: calc(100vh - 40px); overflow-y: auto; background: #fff; border-radius: 20px; box-shadow: var(--shadow); padding: 18px; font-size: 14px; line-height: 20px; display: grid; gap: 14px; align-content: start; }
+.devpanel { width: 300px; max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow-y: auto; background: #fff; border-radius: 20px; box-shadow: var(--shadow); padding: 18px; font-size: 14px; line-height: 20px; display: grid; gap: 14px; align-content: start; }
 .devpanel h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 6px; }
 .devpanel .opts { display: flex; flex-wrap: wrap; gap: 6px; }
 .devpanel .opts button { padding: 6px 10px; border-radius: 8px; background: var(--bg-2); font-size: 13px; }
@@ -568,8 +589,8 @@ html[lang='ar'] .carousel .eyebrow { letter-spacing: 0; }
 .devpanel a { font-size: 13px; }
 
 /* ---------- Admin panel (web, desktop) ---------- */
-.admin { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; background: #f6f7f9; color: var(--ink); }
-.admin aside { background: var(--navy); color: #cfd6ea; padding: 20px 14px; display: grid; align-content: start; gap: 4px; position: sticky; top: 0; height: 100vh; }
+.admin { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; min-height: 100dvh; background: #f6f7f9; color: var(--ink); }
+.admin aside { background: var(--navy); color: #cfd6ea; padding: 20px 14px; display: grid; align-content: start; gap: 4px; position: sticky; top: 0; height: 100vh; height: 100dvh; }
 .admin aside a { color: #cfd6ea; padding: 10px 12px; border-radius: 10px; display: flex; gap: 10px; align-items: center; font-weight: 500; }
 .admin aside a.on, .admin aside a:hover { background: rgba(255,255,255,.1); color: #fff; }
 .admin main { padding: 28px 32px; overflow-x: auto; }
