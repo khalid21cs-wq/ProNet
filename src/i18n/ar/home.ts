@@ -1,0 +1,62 @@
+import type en from '../en/home';
+import type { Shape } from '../shape';
+
+const home: Shape<typeof en> = {
+  home: {
+    blooms: 'القصص', yourBloom: 'قصتك', matchedOpp: 'فرصة مناسبة لك', suggested: 'أشخاص قد تعرفهم', fromProNet: 'من ProNet',
+    empty: { bloomHint: 'ستظهر هنا قصص الأشخاص الذين تتابعهم.', firstTitle: 'أنشئ منشورك الأول', firstBody: 'شارك مشروعاً أو إنجازاً أو سؤالاً.', write: 'اكتب منشوراً', people: 'أشخاص لمتابعتهم', trending: 'الرائج على ProNet' },
+    filters: 'تصفية المنشورات', popularAt: 'رائج في {u}', emptyTitle: 'صفحتك هادئة حالياً', emptyBody: 'تابع أشخاصاً ومواضيع، أو تواصل مع زملائك لتمتلئ صفحتك.',
+    chips: { forYou: 'لك', following: 'تتابعهم', studentWork: 'أعمال الطلاب', jobAlerts: 'تنبيهات الوظائف', longReads: 'مقالات طويلة', videos: 'فيديوهات' },
+  },
+  post: {
+    poll: 'تصويت', votes: '{n} أصوات',
+    edited: 'معدّل', like: 'إعجاب', comment: 'تعليق', repost: 'إعادة نشر', send: 'إرسال', save: 'حفظ', sendTitle: 'أرسل إلى جهة اتصال', sharedPost: 'شارك منشوراً',
+    menu: { save: 'حفظ المنشور', unsave: 'إزالة من المحفوظات', edit: 'تعديل المنشور', delete: 'حذف المنشور', notInterested: 'غير مهتم', hideFrom: 'إخفاء منشورات {name}', unfollow: 'إلغاء متابعة {handle}', report: 'الإبلاغ عن المنشور' },
+    pronodeTag: 'ProNode · {i} من {n}', longTag: 'منشور طويل · قراءة {n} دقائق', videoTag: 'فيديو عمودي · {t}', hiddenReview: 'هذا المنشور مخفي بينما يراجع فريقنا البلاغات عنه.',
+    a11y: 'منشور', video: 'فيديو', imageCarousel: 'معرض صور · {i}/{n}', cover: 'صورة الغلاف', verticalVideo: 'فيديو عمودي', tapToApply: 'اضغط للتقديم · وظيفة مرفقة',
+    commentsN: '{n} تعليق', repostsN: '{n} إعادة نشر', notFound: 'المنشور غير متاح', threadTitle: 'سلسلة ProNode', moreNodes: '+ {n} عُقد أخرى',
+    reply: 'رد', commentsTitle: 'التعليقات', top: 'الأبرز', latest: 'الأحدث', noComments: 'كن أول من يضيف تعليقاً مفيداً.',
+    bannedWords: 'يحتوي هذا التعليق على كلمات أو روابط غير مسموحة في ProNet.', replyingTo: 'رداً على {name}', addComment: 'أضف تعليقاً مفيداً…',
+  },
+  compose: {
+    document: 'مستند', poll: 'تصويت', event: 'فعالية', pollTitle: 'تصويت · من 2 إلى 4 خيارات', pollOption: 'الخيار {n}', pollAdd: 'إضافة خيار',
+    title: 'إنشاء منشور', create: 'إنشاء', editTitle: 'تعديل المنشور', post: 'نشر', tabPost: 'منشور', tabJob: 'وظيفة', tabEvent: 'فعالية',
+    postingAs: 'النشر باسم:', personal: 'شخصي', format: 'نوع المنشور', pronode: 'سلسلة ProNode', long: 'منشور طويل', video: 'فيديو عمودي',
+    err: { banned: 'يحتوي منشورك على كلمات أو روابط غير مسموحة في ProNet. يرجى تعديله.', newLimit: 'يمكن للحسابات الجديدة نشر 10 منشورات في يومها الأول. حاول غداً.' },
+    pronodeHelp: 'منشورات قصيرة مترابطة: حتى {n} حرفاً لكل عقدة، وحتى {max} عُقد. لكل عقدة حتى 4 صور أو فيديو واحد.',
+    node: 'العقدة {i} من {n}', placeholder: 'ماذا تريد أن تشارك؟', continue: 'أكمل سلسلتك…', oneVideo: 'فيديو واحد', images: '{n} صور',
+    addNode: 'إضافة ProNode', longTitle: 'العنوان', cover: 'إضافة صورة غلاف (اختياري)', body: 'المقال', minChars: 'يحتاج المنشور الطويل {n} حرفاً على الأقل — تبقّى {left}.',
+    longHelp: 'استخدم "## " في بداية السطر لعنوان فرعي.', insertImage: 'إدراج صورة في النص', videoChosen: 'تم اختيار الفيديو · 0:{s}', chooseVideo: 'اختر فيديو عمودياً',
+    pickVideo: 'اختيار فيديو', videoRules: 'حتى {s} ثانية و{mb} ميجابايت. يُعرض صامتاً حتى يُضغط عليه.', caption: 'وصف', attachJob: 'إرفاق وظيفة',
+    noJob: 'بدون وظيفة', attachJobHint: 'إرفاق وظيفة يجعل الفيديو بوابة للتقديم.', captionsSoon: 'الترجمة التلقائية قادمة في إصدار لاحق.',
+    quality: 'جودة المنشور', qGreat: 'ممتاز', qGood: 'جيد', qStart: 'بداية', tip: 'نصيحة: أضف صورة أو سؤالاً لتبدأ نقاشاً.',
+    addTo: 'أضف إلى منشورك', photo: 'صورة', videoBtn: 'فيديو', mention: 'إشارة', topic: 'موضوع', mediaRule: 'حتى {n} صور أو فيديو واحد لكل عقدة.',
+    whoSees: 'من يمكنه رؤية هذا', anyone: 'الجميع', connectionsOnly: 'جهات الاتصال', editRule: 'يمكنك تعديل المنشور خلال {h} ساعة (سيظهر "معدّل")، وحذفه في أي وقت.',
+  },
+  notifs: {
+    settings: 'إعدادات الإشعارات', career: 'إجراءات مهنية', social: 'تنبيهات اجتماعية',
+    f: { all: 'الكل', applications: 'الطلبات', interviews: 'المقابلات', invitations: 'الدعوات', jobs: 'الوظائف', learning: 'التعلّم', connections: 'التواصل', vouches: 'التزكيات', reactions: 'التفاعلات', mentions: 'الإشارات', followers: 'المتابعون' },
+    emptyTitle: 'لا جديد حالياً', emptyBody: 'ستظهر هنا طلبات التواصل والتزكيات والإعجابات والتعليقات.', emptyBodyCareer: 'ستظهر هنا دعوات المقابلات وتحديثات طلباتك ومسؤولو التوظيف الذين شاهدوا سيرتك.', findOpps: 'ابحث عن فرص', goWorkspace: 'افتح مساحة العمل', settingsLink: 'إعدادات الإشعارات', needsAction: 'يحتاج إجراءً منك',
+    respond: 'رد', markAll: 'تحديد الكل كمقروء', quiet: 'لا إشعارات بين {from} و{to} (بتوقيت عُمان)، باستثناء تذكيرات المقابلات.',
+  },
+  bloom: {
+    none: 'لا توجد قصص حالياً', viewOnce: 'مشاهدة واحدة', endsIn: 'تنتهي خلال {t}', prev: 'القصة السابقة', next: 'القصة التالية',
+    types: { win: 'إنجاز', day: 'يوم في حياتي', ask: 'سؤال', build: 'سجل بناء', open_seat: 'مقعد شاغر' },
+    opened: 'تم الفتح', openedBody: 'لا يمكن فتح قصص المشاهدة الواحدة مرة أخرى.', voTitle: 'هذه القصة تُفتح مرة واحدة',
+    voBody: 'لن تتمكن من إعادة مشاهدتها. سيعرف {name} أنك فتحتها. يمكنك الإبلاغ عنها في أي وقت.', tapToView: 'اضغط للمشاهدة',
+    viewers: '{n} مشاهد', aud: { connections: 'جهات الاتصال', followers: 'المتابعون', everyone: 'الجميع' },
+    discuss: 'ناقش…', giveAdvice: 'قدّم نصيحة…', askRecruiter: 'اسأل مسؤول التوظيف…',
+    notConnectedHint: 'لستما على تواصل — سيُرسل ردك كطلب تواصل.',
+    replySent: 'تم إرسال الرد في الرسائل', replyAsRequest: 'أُرسل مع طلب تواصل', certificate: 'الشهادة', likes: '{n} إعجاب',
+    clip: 'مقطع 15 ثانية', progressShot: 'لقطة التقدم', docvSticker: 'السيرة · {p}', votes: '{n} صوت · ينتهي خلال {h} س', voteToSee: 'صوّت لرؤية النتائج',
+    matches: 'سيرتك تتوافق بنسبة {n}% مع هذا الدور', apply1: 'قدّم بضغطة واحدة', viewersTitle: 'المشاهدون · {n}', noViewers: 'لا مشاهدات بعد.',
+    viewersPrivate: 'أنت فقط من يرى من شاهد قصتك.',
+    err: { max: 'يمكنك مشاركة {n} قصص يومياً كحد أقصى.', openSeat: 'فقط مسؤولو التوظيف الموثّقون يمكنهم نشر مقعد شاغر.' },
+    todayCount: '{n} من {max} اليوم', text: 'نص', sticker: 'ملصق', docvLink: 'رابط السيرة', viewfinder: 'معاينة الكاميرا',
+    ph: { win: 'شارك إنجازاً…', day: 'كيف يبدو يومك؟', ask: 'اسأل شبكتك…', build: 'ماذا بنيت اليوم؟', open_seat: '' },
+    pickJob: 'الوظيفة لهذا المقعد الشاغر', option: 'الخيار {n}', audience: 'الجمهور', audienceIs: 'الجمهور: {a}',
+    voOnlyConnections: 'المشاهدة الواحدة متاحة فقط عندما يكون الجمهور جهات الاتصال.', share: 'شارك في قصتي', stickers: 'الملصقات',
+    pollSticker: 'استطلاع', questionSticker: 'سؤال', questionPh: 'اسألني أي شيء عن…', docvLinkTitle: 'اربط مشروعاً من سيرتك',
+  },
+};
+export default home;

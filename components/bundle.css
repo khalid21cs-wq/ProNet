@@ -1,0 +1,60 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap');
+
+body { margin: 0; font-family: var(--font-sans); background: var(--surface); color: var(--ink); font-size: 15px; line-height: 22px; }
+[dir="rtl"], .pn-ar { font-family: var(--font-arabic); line-height: 26px; }
+.pn-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; padding: var(--space-4); }
+.pn-col { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); }
+.pn-label { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-muted); letter-spacing: .02em; }
+
+/* Button */
+.pn-btn { font: inherit; font-size: 15px; line-height: 20px; font-weight: 600; min-height: 44px; padding: 0 var(--space-5); border-radius: var(--radius-md); border: 1.5px solid transparent; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); cursor: pointer; }
+.pn-btn-primary { background: var(--teal); color: var(--on-color); }
+.pn-btn-primary:hover { background: var(--teal-pressed); }
+.pn-btn-secondary { background: var(--surface); color: var(--navy); border-color: var(--navy); }
+.pn-btn-quiet { background: transparent; color: var(--teal); padding: 0 var(--space-3); }
+.pn-btn-danger { background: var(--surface); color: var(--danger); border-color: var(--danger); }
+.pn-btn[disabled] { background: var(--line); color: var(--ink-disabled); border-color: transparent; cursor: not-allowed; }
+.pn-btn-block { width: 100%; }
+.pn-btn:focus-visible, .pn-chip:focus-visible, .pn-input:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+/* Badge (verification) */
+.pn-badge { display: inline-flex; align-items: center; gap: var(--space-1); font-size: 12px; line-height: 16px; font-weight: 600; padding: 4px 10px 4px 6px; border-radius: var(--radius-pill); }
+.pn-badge svg { width: 16px; height: 16px; flex: none; }
+.pn-badge-phone { color: var(--ink-muted); border: 1px solid var(--ink-disabled); background: var(--surface); }
+.pn-badge-student, .pn-badge-company { color: var(--navy); background: var(--navy-tint); }
+.pn-badge-soon { color: var(--ink-disabled); border: 1px dashed var(--ink-disabled); background: var(--surface-muted); font-weight: 500; }
+
+/* Chip */
+.pn-chip { font: inherit; font-size: 13px; line-height: 18px; font-weight: 500; min-height: 36px; padding: 0 var(--space-4); border-radius: var(--radius-pill); border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.pn-chip-on { background: var(--teal); border-color: var(--teal); color: var(--on-color); }
+
+/* Status pill */
+.pn-pill { display: inline-flex; align-items: center; gap: var(--space-1); font-size: 12px; line-height: 16px; font-weight: 600; padding: 4px 10px; border-radius: var(--radius-pill); }
+.pn-pill-applied { color: var(--navy); background: var(--navy-tint); }
+.pn-pill-review { color: var(--warning); background: var(--warning-soft); }
+.pn-pill-shortlisted { color: var(--teal); background: var(--teal-tint); }
+.pn-pill-interview { color: var(--on-color); background: var(--navy); }
+.pn-pill-accepted { color: var(--success); background: var(--success-soft); }
+.pn-pill-hired { color: var(--on-color); background: var(--success); }
+.pn-pill-not { color: var(--danger); background: var(--danger-soft); }
+
+/* Text field */
+.pn-field { display: flex; flex-direction: column; gap: 6px; max-width: 320px; }
+.pn-field label { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink); }
+.pn-input { font: inherit; font-size: 15px; min-height: 44px; padding: 0 var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--ink-disabled); background: var(--surface); color: var(--ink); }
+.pn-input::placeholder { color: var(--ink-disabled); }
+.pn-input-error { border-color: var(--danger); border-width: 1.5px; }
+.pn-help { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.pn-help-error { color: var(--danger); }
+
+/* Job card */
+.pn-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); max-width: 360px; }
+.pn-card-head { display: flex; align-items: center; gap: var(--space-3); }
+.pn-logo { width: 40px; height: 40px; border-radius: var(--radius-sm); background: var(--navy); color: var(--on-color); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex: none; }
+.pn-title { font-size: 17px; line-height: 24px; font-weight: 600; margin: 0; }
+.pn-meta { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.pn-ring { width: 56px; height: 56px; border-radius: 50%; background: conic-gradient(var(--teal-bright) 0 75%, var(--line) 75% 100%); display: flex; align-items: center; justify-content: center; flex: none; margin-inline-start: auto; }
+.pn-ring span { width: 44px; height: 44px; border-radius: 50%; background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--navy); }
+.pn-nudge { background: var(--teal-tint); color: var(--teal); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); font-size: 13px; line-height: 18px; font-weight: 500; }
+.pn-actions { display: flex; gap: var(--space-2); }
+.pn-actions .pn-btn { flex: 1; }

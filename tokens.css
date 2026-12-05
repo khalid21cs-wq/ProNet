@@ -1,0 +1,54 @@
+/* ProNet design tokens — generated from tokens.json (20 Nov 2026) */
+:root {
+  --navy: #22294A;  /* Official brand colour = trust (the designer's navy, matching the ProNet logo). Logo, top bars, headings, verification badges, recruiter screens, splash and dark backgrounds. White text on navy: 14.2:1. */
+  --navy-deep: #171C35;  /* Pressed state of navy surfaces and the darkest backgrounds (Bloom viewer, status bar areas). White text on it: 16.8:1. */
+  --navy-tint: #EAF0FA;  /* Soft navy background: selected rows, info boxes, the Applied status pill. Navy text on it: 12.4:1. */
+  --teal: #0F766E;  /* Action colour = energy. Main buttons, active tab, links, selected chips, icons on white. White text on teal: 5.5:1. */
+  --teal-pressed: #115E59;  /* Hover and pressed state of teal buttons. */
+  --teal-bright: #14B8A6;  /* Accent only: Bloom petals, match-score ring, progress bars, and text or icons ON NAVY (5.7:1). Never white text on it, never text or icons on white (2.5:1). */
+  --teal-tint: #E6F6F4;  /* Soft teal background: selected chip on white, Shortlisted pill, upskill nudge box. Teal text on it: 4.9:1. */
+  --on-color: #FFFFFF;  /* Text and icons on navy, navy-deep, teal and teal-pressed. */
+  --ink: #0F172A;  /* Main text on surface and surface-muted (17.9:1). */
+  --ink-muted: #5B6478;  /* Secondary text: subtitles, timestamps, helper text, on surface and surface-muted (5.5:1+). */
+  --ink-disabled: #8A93A6;  /* Disabled text and placeholder text only; also the 3:1 border of input fields. */
+  --surface: #FFFFFF;  /* Cards, sheets, input fields, the bottom bar. */
+  --surface-muted: #F5F7FB;  /* Page background behind cards. */
+  --line: #E3E9F4;  /* Dividers and card borders (decorative, not for input borders). */
+  --success: #166534;  /* Accepted, Hired, verified checks, password rules met. Text on success-soft 6.4:1; white text on it 7.1:1. */
+  --success-soft: #E8F5EC;  /* Background of the Accepted pill and success messages. */
+  --warning: #92400E;  /* In review, pending verification, draft mode banners. Text on warning-soft 6.5:1. */
+  --warning-soft: #FEF3E2;  /* Background of warning pills and banners. */
+  --danger: #B91C1C;  /* Errors, Not selected, Report, Block, Delete account. Text on danger-soft 5.7:1. */
+  --danger-soft: #FDECEC;  /* Background of error messages and the Not selected pill. */
+  --live: #DC2626;  /* The LIVE tag and notification dots only, always with white text or as a dot. */
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-arabic: "IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, sans-serif;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgba(15, 37, 82, 0.06);
+  --shadow-sheet: 0 -8px 24px rgba(15, 37, 82, 0.12);
+}
+.text-display { font-family: var(--font-sans); font-size: 28px; line-height: 34px; font-weight: 700; }
+.text-title { font-family: var(--font-sans); font-size: 22px; line-height: 28px; font-weight: 700; }
+.text-heading { font-family: var(--font-sans); font-size: 17px; line-height: 24px; font-weight: 600; }
+.text-body { font-family: var(--font-sans); font-size: 15px; line-height: 22px; font-weight: 400; }
+.text-body-strong { font-family: var(--font-sans); font-size: 15px; line-height: 22px; font-weight: 600; }
+.text-small { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 400; }
+.text-caption { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 500; }
+.text-button { font-family: var(--font-sans); font-size: 15px; line-height: 20px; font-weight: 600; }
+.text-ar-display { font-family: var(--font-arabic); font-size: 28px; line-height: 40px; font-weight: 700; }
+.text-ar-title { font-family: var(--font-arabic); font-size: 22px; line-height: 32px; font-weight: 700; }
+.text-ar-heading { font-family: var(--font-arabic); font-size: 17px; line-height: 28px; font-weight: 600; }
+.text-ar-body { font-family: var(--font-arabic); font-size: 15px; line-height: 26px; font-weight: 400; }
+.text-ar-small { font-family: var(--font-arabic); font-size: 13px; line-height: 22px; font-weight: 400; }
+.text-ar-button { font-family: var(--font-arabic); font-size: 15px; line-height: 24px; font-weight: 600; }

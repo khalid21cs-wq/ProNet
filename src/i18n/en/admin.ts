@@ -1,0 +1,47 @@
+const admin = {
+  admin: {
+    panel: 'Admin panel', short: 'Admin', signIn: 'Sign in to the admin panel', email: 'Work email', roleAdmin: 'Admin', roleMod: 'Moderator',
+    demoLogin: 'Prototype: any password, then code 123456. Moderators only see reports and company requests.',
+    twoFactor: 'Two-factor authentication', twoFactorBody: 'Enter the 6-digit code from your authenticator app.', backToApp: 'Back to the app',
+    nav: { dashboard: 'Dashboard', companies: 'Company requests', reports: 'Reports queue', users: 'Users', settings: 'Settings', content: 'Content tools', audit: 'Audit log' },
+    dashSub: 'Traction for Future Fund Oman — today and over time.', export: 'Export CSV',
+    m: {
+      students: 'University students & fresh graduates', studentsSub: '{n} verified students', seekers: 'Job seekers', recruiters: 'Recruiters (approved)',
+      recruitersSub: '{n} verified companies', thiqa: 'Thiqa “Notify me”', thiqaSub: 'Evidence of demand for national ID verification',
+      dau: 'Daily · weekly · monthly active', dauSub: 'Opened the app and did at least one action', retention: 'Retention 7 · 30 days', retentionSub: 'New users still active',
+      hires: 'Hires (marked as hired)', hiresSub: 'Counts in traction numbers',
+    },
+    c: {
+      signups: 'Sign-ups per week', applications: 'Applications per week', hires: 'Hires per week', jobsByType: 'Jobs posted per week, by type',
+      engagement: 'Engagement per week', byUni: 'Users by university', signupsCol: 'Sign-ups', activeCol: 'Active users', events: 'Latest logged events',
+      eventsNote: 'Each event stores user ID, time, user type and university — never message or post text.', event: 'Event', time: 'Time', userType: 'User type', noEvents: 'Use the app to log events.',
+      k: { posts: 'Posts', blooms: 'Blooms', comments: 'Comments', vouches: 'Vouches', connections: 'Connections made', messages: 'Messages sent' },
+    },
+    compSub: 'Check the certificate, maybe call the person, then approve or reject with a reason. Target: within {h} hours.',
+    phone: 'Phone', notes: 'Call notes', notesPh: 'Called on…', status: 'Status', rejected: 'Rejected', pending: 'Pending', approve: 'Approve', reject: 'Reject',
+    approvedToast: 'Company approved — page and drafted jobs are live', noRequests: 'No pending company requests.', freeFlag: 'Free email — review closely',
+    certNote: 'CR certificates are private, visible only to admins, and deleted 90 days after a decision unless the law requires longer.',
+    rejectTitle: 'Reject company', reasonReq: 'Reason (required, shown to the requester)', privateFile: 'Private file — opened with an expiring link', expiringLink: 'Link expires at {d}',
+    repSub: 'Content reported by {n}+ people, or a job reported as a scam, is hidden until reviewed.', open: 'Open', closed: 'Closed', item: 'Item', content: 'Content',
+    reason: 'Reason', reporters: 'Reporters', when: 'When', actions: 'Actions', outcome: 'Outcome', autoHidden: 'Auto-hidden', noReports: 'Nothing in the queue.',
+    a: { dismissed: 'Dismiss', removed: 'Remove content', warned: 'Warn', suspended: 'Suspend 7 days', banned: 'Ban', open: 'Open' },
+    logged: 'Logged with your name and reason. The reporter sees the outcome, without details about the other person.',
+    searchUsers: 'Search name, username or phone', name: 'Name', username: 'Username', type: 'Type', verification: 'Verification', view: 'View profile',
+    resetVerification: 'Reset verification', changeName: 'Change name', banNote: 'Banned users can’t create a new account with the same phone number.',
+    s: {
+      domains: 'Approved university email domains', skills: 'Skill list', skillsN: '{n} skills in the shared list · suggested skills to review:', noSuggestions: 'No suggestions to review.',
+      banned: 'Banned words & links', bannedPh: 'Add a word or link', weights: 'Match score weights', weightsNote: 'Changes apply instantly — no app release needed.',
+      w: { skills: 'Required skills', availability: 'Availability', location: 'Location', field: 'Field / study', profile: 'Profile strength' }, total: 'Total: {n}% (must be 100%)',
+      features: 'Feature switches', f: { blooms: 'Blooms', liveEvents: 'Live events', customerReviews: 'Customer reviews on company pages', payments: 'Payments (hidden in v1)' },
+    },
+    ct: { announce: 'Pin an announcement in the feed', active: 'Showing in the feed', pin: 'Pin announcement', feature: 'Feature an event or course' },
+    auditSub: 'Every admin action, with the admin’s name and reason.', adminCol: 'Admin', action: 'Action', target: 'Target', noAudit: 'No actions yet.',
+  },
+  dev: {
+    title: 'ProNet v1 · prototype', sub: 'Front-end only — mock data, no backend.', lang: 'Language', persona: 'Who am I?', acting: 'Acting as', state: 'Data state (every screen)',
+    p: { student: 'Student · verified', member: 'New member · phone only', recruiter_pending: 'Recruiter · company pending', recruiter_verified: 'Recruiter · company verified' },
+    s: { none: 'Normal', loading: 'Loading', empty: 'Empty', error: 'Error', offline: 'Offline' },
+    screens: 'Screens', admin: 'Open admin panel', restart: 'Restart onboarding', reset: 'Reset demo data', hide: 'Hide panel', show: 'Show prototype panel',
+  },
+};
+export default admin;
