@@ -4,6 +4,14 @@ Approved 5 Dec 2026. This is the shared reference for building the ProNet v1 bac
 current frontend (`src/types.ts`, `src/store/`, `src/lib/`) and on [API_CONTRACT.md](API_CONTRACT.md).
 The decisions behind it are logged in [DECISIONS.md](DECISIONS.md) (#44–#71).
 
+**Updated 12 Dec 2026 for the story-by-story phase** (DECISIONS #72–#101):
+- **Hosting:** Vercel + Supabase.
+- **Placeholder adapters:** for SMS, email, push, error tracking, jobs, rate limits, transcoding and virus scanning.
+- **Not in this phase:** chat and real-time.
+- **Build order:** set by [STORY_STATUS.md](STORY_STATUS.md); section 9 now points there.
+
+Where this plan and DECISIONS #72–#101 differ, the decisions win.
+
 **Contents:**
 1. Stack and architecture
 2. Repository layout
@@ -13,28 +21,45 @@ The decisions behind it are logged in [DECISIONS.md](DECISIONS.md) (#44–#71).
 6. Indexes: feed, search, messages
 7. Frontend bugs to fix, and in which step
 8. tRPC routers and the frontend calls they replace
-9. Build order (B0–B10)
-10. Rules for every step
+9. Build order (now in STORY_STATUS.md)
+10. Rules for every story
 11. Still open
 
 ---
 
 ## 1. Stack and architecture
 
-| Part | Choice |
-|---|---|
-| Server | Node.js + TypeScript, Fastify, tRPC |
-| Database | PostgreSQL 16, created with an **ICU UTF-8 locale**, extensions `pg_trgm` and `citext`. Prisma as the ORM and for migrations. |
-| Jobs and limits | Redis 7 + BullMQ (rate limits, daily counters, media processing, reminders, push, export/deletion jobs) |
-| Realtime | Socket.io (new messages, unread counts, notifications, slot picks) |
-| Files | S3-compatible API behind a storage module. Dev: MinIO in Docker. Production: ODP Object Storage. |
-| Media processing | BullMQ workers: **Sharp** for images (resize, strip EXIF/GPS); **FFmpeg** for videos (transcode to H.264 MP4 + poster image); **ClamAV** scan for PDFs and CR certificates before they become visible |
-| Email in dev | Mailpit |
-| SMS | `SmsProvider` interface: console stub in dev, Omantel/Ooredoo adapter later |
-| Auth | Our own sessions: `Session` table, argon2id password hashes, httpOnly + Secure + SameSite=Lax cookie. Staff use a separate table, login, TOTP and cookie. |
-| Hosting | Nginx serves the PWA and proxies `/api` and `/socket.io` to the server (same origin, so no CORS). Our own Nginx at Oman Data Park; POC host not chosen yet. |
-| Config | Environment variables validated with zod at startup. The server refuses to boot if anything is missing. `.env.example` only; never commit secrets. |
-| Quality | ESLint, Prettier, Vitest, GitHub Actions (lint + typecheck + test) |
+| Part | This phase (test) | Later (launch / ODP) |
+|---|---|---|
+| Server | Node.js + TypeScript, tRPC + Zod. Framework-agnostic routers with **two entries**: a Vercel function (fetch adapter at `/api/trpc/*`) and Fastify (local dev, later ODP). REST handlers are framework-agnostic too. | Same code, Fastify entry |
+| Database | **Supabase Postgres ≥ 15** (two projects: `pronet-test`, `pronet-preview`). Extensions `pg_trgm` and `citext`. Prisma as the ORM and for migrations, with a pooled `DATABASE_URL` + `DIRECT_URL`. | PostgreSQL 16 with an ICU locale |
+| Jobs | `jobs` adapter: **inline** in the request, or a Vercel cron | BullMQ + Redis |
+| Rate limits and counters | `limits` adapter: **Postgres** (`RateCounter` table) | Redis |
+| Real-time | **None** (#81): notifications load when a screen opens; no polling | Socket.io |
+| Files | **Real:** Supabase Storage via its S3 API; private bucket; pre-signed uploads; signed URLs | ODP Object Storage (same S3 module) |
+| Media processing | **Sharp** for images (real, in the function). `transcode` adapter → status `not_transcoded`; `scan` adapter → status `not_scanned` | FFmpeg and ClamAV workers |
+| SMS and email | `sms` / `email` adapters → **`OutboxMessage` table**, read on the Outbox screen | Omantel/Ooredoo SMS; a real email provider |
+| Push | `push` adapter: placeholder | Web push (VAPID) |
+| Error tracking | `errors` adapter: console | Sentry (self-hosted or EU) |
+| Auth | Our own sessions: `Session` table, argon2id password hashes, httpOnly + Secure + SameSite=Lax cookie. Staff use a separate table, login, TOTP and cookie. **No Supabase Auth.** | Same |
+| Hosting | **Vercel Pro**: static PWA + functions, same origin, so no CORS. Supabase and Vercel functions in the same region (Gulf if both offer one, otherwise Mumbai). Deployments are access-restricted + `noindex`. | Our own Nginx at Oman Data Park |
+| Config | Env validated with zod at startup; the server refuses to boot if anything is missing. **`APP_MODE` = `test` or `production`**: production refuses to start if any adapter uses a placeholder driver. `.env.example` only; never commit secrets. | Same |
+| Quality | ESLint, Prettier, Vitest, GitHub Actions (lint + typecheck + test + npm audit) | Same |
+
+**Supabase security** (#76):
+- Supabase provides only Postgres and Storage: no Supabase Auth, no `supabase-js` data client, no Supabase keys in the frontend.
+- **RLS is enabled with no policies on every table** (one migration step, checked by a test that lists tables without RLS), and the Data API is turned off.
+- The **Prisma database role owns the tables or has BYPASSRLS**, so RLS with no policies doesn't block our own server.
+- A test proves both sides: Prisma can read and write, and a non-owner role without BYPASSRLS gets **no rows** and can't insert.
+
+**Migrations** (#75):
+- Never run in the Vercel build.
+- Locally: `prisma migrate dev` against a local database or `pronet-preview`.
+- CI: the migration job:
+  - runs on `main` only;
+  - sits behind a GitHub Environment with **manual approval**;
+  - connects through the Supabase **session pooler** (GitHub runners have no IPv6, so the direct host is unreachable).
+- PR builds never touch `pronet-test`.
 
 **Data residency:** all data, search and analytics stay on our own infrastructure in Oman. No Algolia and no external analytics tools.
 
@@ -42,15 +67,23 @@ The decisions behind it are logged in [DECISIONS.md](DECISIONS.md) (#44–#71).
 
 ## 2. Repository layout
 
-npm workspaces. The frontend stays where it is during the responsive work; `src/` doesn't move.
+npm workspaces. The frontend stays where it is; `src/` doesn't move.
 
 ```
 ProNet/
-  src/            frontend (unchanged location)
-  server/         Fastify + tRPC + Prisma + Socket.io + BullMQ workers
-  shared/         zod schemas, rules.ts, error codes, pn_normalize test cases, AppRouter type export
+  src/                 frontend (unchanged location)
+  api/trpc/[trpc].ts   Vercel function: imports the router, fetch adapter
+  server/
+    src/routers/       tRPC routers (framework-agnostic)
+    src/services/      business rules, one module per domain
+    src/adapters/      sms, email, push, errors, jobs, limits, storage, transcode, scan (one folder each, drivers chosen by env)
+    src/entries/       vercel.ts (fetch handler), fastify.ts (local / ODP)
+    src/rest/          framework-agnostic REST handlers (/health, /uploads, docv.pdf, exports)
+    prisma/            schema, migrations, seed (test-data framework)
+    scripts/           db:reset, db:seed, staff:create
+  shared/              zod schemas, rules.ts, error codes, pn_normalize test cases, AppRouter type export
   docs/
-  docker-compose.yml   Postgres 16 (ICU), Redis 7, MinIO, Mailpit
+  docker-compose.yml   optional local Postgres for offline work
 ```
 
 - The frontend imports types and rules from `shared/`, so every rule exists in one place.
@@ -106,8 +139,9 @@ ProNet/
 | **UniversityVerification** | userId, email, universityDomainId, gradYear, verifiedAt, expiresAt | one active row per user |
 | **UserPreferences** (1:1) | hideFromSearch, includePhoneOnPdf, readReceipts, thiqaNotify, jobAlerts, viewProfile, careerToggles (jsonb), socialToggles (jsonb), socialPausedUntil | — |
 | **AccountRequest** | userId, kind (export / delete), requestedAt, completedAt, downloadExpiresAt | — |
+| **TermsConsent** | userId, termsVersion, rulesVersion, acceptedAt | append-only; ONB-10 |
 
-The short-lived sign-up token, issued between OTP verification and sign-up, lives in **Redis**. Nothing about an under-18 applicant is ever written to the database.
+The short-lived sign-up token, issued between OTP verification and sign-up, is a signed token with a 15-minute expiry; no Redis needed. Nothing about an under-18 applicant is ever written to the database.
 
 ### 4.2 Profiles (DOCV), skills, vouches, badges, media
 
@@ -115,7 +149,7 @@ The short-lived sign-up token, issued between OTP verification and sign-up, live
 |---|---|---|
 | **Profile** (1:1 User) | headline, signature, specialisation, workStatus, city, field, major, availabilityHours, availabilityDays[], availableFrom, about, sectionOrder[], photoAssetId, pitchAssetId, bannerAssetId, bannerKind, hue | — |
 | **DocvItem** | userId, section (11 list sections), position, data (jsonb, shape checked per section by zod) | index (userId, section, position) |
-| **MediaAsset** | ownerUserId?, ownerCompanyId?, kind (photo / banner / pitch / post_image / post_video / pdf / voice / chat_file / cr_certificate), originalKey, processedKey?, posterKey?, mime, bytes, durationSec, isPrivate, status (uploading / processing / scanning / ready / rejected), rejectReason? | size and duration limits per kind; only `ready` assets can be attached |
+| **MediaAsset** | ownerUserId?, ownerCompanyId?, kind (photo / banner / pitch / post_image / post_video / pdf / voice / chat_file / cr_certificate), originalKey, processedKey?, posterKey?, mime, bytes, durationSec, isPrivate, status (uploading / processing / scanning / not_transcoded / not_scanned / ready / rejected), rejectReason? | size and duration limits per kind; only `ready` assets can be attached, plus `not_transcoded` / `not_scanned` while those adapters are placeholders. A `not_scanned` file is shown (labelled) only when `APP_MODE=test` (#80) |
 | **Skill** | slug, name, nameAr?, needsTranslation, normalised names (generated) | unique slug |
 | **SkillSuggestion** | name, suggestedById, status, skillId?, decidedById | — |
 | **UserSkill** | userId, skillId, source (manual / experience / course), position | unique (userId, skillId) |
@@ -127,7 +161,7 @@ The short-lived sign-up token, issued between OTP verification and sign-up, live
 | Model | Key fields | Keys / notes |
 |---|---|---|
 | **Follow** | followerId, followeeUserId?, followeeCompanyId? | exactly one followee column set; unique per target |
-| **ConnectionRequest** | fromId, toId, relationship, note (10–300), status (pending / accepted / ignored / withdrawn / blocked), respondedAt, sourceBloomReplyId? | unique (fromId, toId) on pending rows; index (toId) and (fromId) on pending rows; index (fromId, toId, respondedAt) for cooldowns |
+| **ConnectionRequest** | fromId, toId, relationship, note (10–300), status (pending / accepted / ignored / withdrawn / blocked), respondedAt, sourceBloomId? | unique (fromId, toId) on pending rows; index (toId) and (fromId) on pending rows; index (fromId, toId, respondedAt) for cooldowns |
 | **Connection** | ownerId, otherId, relationship, circleId, since, requestId | PK (ownerId, otherId). Two directed rows per pair, written in one transaction, so each side keeps its own circle and label. |
 | **Circle** | ownerId, defaultKey?, label?, position | unique (ownerId, defaultKey); the six default circles are created at sign-up |
 | **Block** | blockerId, blockedId | PK pair; CHECK they differ; index (blockedId) |
@@ -152,10 +186,16 @@ The short-lived sign-up token, issued between OTP verification and sign-up, live
 | **Bloom** | authorUserId?, authorCompanyId?, postedById, type, title, audience, viewOnce, pollId?, jobId?, docvLink, likeCount, expiresAt (+24 h) | CHECK: view-once only with audience = connections |
 | **BloomView** | (bloomId, viewerId), firstViewedAt | also "who opened it" for view-once |
 | **BloomLike / BloomSave** | (userId, bloomId) | composite PK |
-| **BloomReply** | bloomId, authorId (the replier), text, readAt?, connectionRequestId? | Real replies, never padded and never disguised as connection requests. The Bloom author can turn a reply into a connection request. |
+| **BloomReply** | bloomId, authorId (the replier), text, readAt? | Only for repliers who are **connected** to the author: shown in the Replies list on the author's Bloom, with a notification. Never padded (#97) |
 | **ReportCase** | targetType + one typed foreign key per target (user, company, post, comment, bloom, bloomReply, message, job, oppInvite, eventQuestion), status, reporterCount, hiddenAt, resolvedById, resolution | exactly one target set; one open case per target |
 | **ReportEntry** | caseId, reporterId, reason, note | unique (caseId, reporterId); CHECK note required for "other" |
 | **ModerationAction / UserSanction** | action, reason, staffId; sanction kind (warn / suspend / ban), endsAt | — |
+
+**Bloom reply from a non-connection** (#97):
+- It becomes a `ConnectionRequest` from the replier with `sourceBloomId` set and the reply text as the note.
+- The normal note minimum applies; no padding.
+- It counts against the replier's daily and pending limits.
+- The author sees it in Invitations with "replied to your Bloom" context; ignoring it stays silent.
 
 **View-once is for Blooms only.** There are no view-once messages in v1: they would complicate reporting and moderation evidence.
 
@@ -171,27 +211,29 @@ The short-lived sign-up token, issued between OTP verification and sign-up, live
 | **ApplicationAnswer** | (applicationId, questionId), answer | — |
 | **ApplicationStatusEvent** | applicationId, fromStatus, toStatus, actorId | full status history |
 | **MatchWeights** | skills, availability, location, field, profile, setById, effectiveFrom | **CHECK sum = 100**; append-only, the latest row is current |
-| **Course / CourseLesson / CourseEnrollment** | enrollment: startedAt, completedAt, providerConfirmedAt | enrollment PK (userId, courseId) |
+| **Course / CourseLesson / CourseEnrollment** | enrollment: startedAt, completedAt, completionSource (self_reported / provider), providerConfirmedAt? | enrollment PK (userId, courseId). Seed-only content in this phase; completion is self-reported and labelled (#96) |
 | **Event / EventAgendaItem / EventRegistration** | hostCompanyId, streamUrl, featured | — |
 | **EventQuestion / EventMute / EventHandRaise** | questions: pinnedAt, removedAt | — |
 
-### 4.6 Messaging (one-to-one only)
+### 4.6 Messaging (one-to-one only) — chat deferred (#81)
+
+`Chat`, `ChatMember` and `Message` are **not built in this phase**. `InterviewSlotOffer`, `InterviewSlot` and `OpportunityInvite` are built now, without chat (#98, #99).
 
 | Model | Key fields | Keys / notes |
 |---|---|---|
 | **Chat** | kind, userLowId, userHighId, allowedBy (connection / application / oppInvite) + its source id, lastMessageAt | unique (userLowId, userHighId); CHECK low < high |
 | **ChatMember** | (chatId, userId), mutedAt, lastReadAt, unreadCount, lastMessageAt, hiddenAt | index (userId, lastMessageAt desc) |
 | **Message** | chatId, senderId, kind, text, assetId?, voiceSeconds, sharedDocvUserId?, hiddenAt, deletedAt | index (chatId, createdAt desc, id). When the sender's account is deleted, the other person sees "Message removed". |
-| **InterviewSlotOffer** | messageId, applicationId?, jobId?, minutes, videoLink | unique messageId |
-| **InterviewSlot** | offerId, position, startsAt, pickedAt?, pickedById?, reminderJobId | at most one picked slot per offer; reminder 1 h before (BullMQ) |
-| **OpportunityInvite** | companyId, recruiterId, inviteeId, jobId, payText, durationText, interviewText, requirements[], respondBy, state, chatId? | one pending invite per (jobId, inviteeId) |
+| **InterviewSlotOffer** | **applicationId**, offeredById, minutes, videoLink, messageId? | belongs to an application (#99); `messageId` is optional and filled when chat exists; one open offer per application |
+| **InterviewSlot** | offerId, position, startsAt, pickedAt?, pickedById? | at most one picked slot per offer. Picking moves the application to Interview and notifies both sides. Reminder 1 h before via the `jobs` adapter (cron) |
+| **OpportunityInvite** | companyId, recruiterId, inviteeId, jobId, payText, durationText, interviewText, requirements[], respondBy, state, chatId? | one pending invite per (jobId, inviteeId). Accept → the opportunity enters the tracker + recruiter notified; Decline → recruiter notified with the polite template (#98) |
 
 ### 4.7 Notifications
 
 | Model | Key fields | Keys / notes |
 |---|---|---|
 | **Notification** | recipientId, companyContextId?, kind, tab, pinned, **key + params (jsonb)**, link, actorUserId?, actorCompanyId?, groupKey, readAt? | index (recipientId, tab, createdAt desc); index on unread rows |
-| **PushSubscription** | userId, endpoint, keys, platform | for PWA web push |
+| **PushSubscription** | userId, endpoint, keys, platform | for PWA web push; batch 13 (NOTIF-05) |
 
 The client renders in-app text from key + params. The server renders push text in `User.lang`.
 
@@ -212,18 +254,27 @@ The client renders in-app text from key + params. The server renders push text i
 
 | Model | Key fields | Keys / notes |
 |---|---|---|
-| **StaffAccount** | email, name, role (admin / moderator), passwordHash, totpSecret, disabledAt | **mandatory TOTP** |
+| **StaffAccount** | email, name, role (admin / moderator), passwordHash?, totpSecret?, disabledAt | **mandatory TOTP**. Seeded **without** a password; `staff:create` sets the password and TOTP (#94). Login is refused until both are set |
 | **StaffSession** | staffId, tokenHash, expiresAt, revokedAt | separate cookie; **a normal user session can never reach admin procedures** |
 | **UniversityDomain** | domain, universityName, universityNameAr, active | unique domain |
 | **BannedTerm** | term (normalised), kind (word / link) | unique term |
-| **FeatureFlag** | key, enabled, updatedById | blooms, liveEvents, customerReviews, payments |
+| **FeatureFlag** | key, enabled, updatedById | blooms, liveEvents, customerReviews, payments, thiqa |
 | **Announcement / FeaturedItem** | text / textAr, active, dates | — |
 | **AuditLog** | staffId, action, targetType, targetId, targetLabel, reason, meta | **append-only** (no UPDATE/DELETE for the app's database role) |
 | **AnalyticsEvent** | name, userId?, userType, university, props (no free text) | **partitioned monthly** in Postgres |
 
+| **AppConfig** | key, value (jsonb), updatedById | config values: Networking Strength weights (#91), profile-strength parts (#92) |
+
 The admin traction dashboard is computed live from the tables in v1. Add a nightly summary table only if it gets slow.
 
-### 4.10 Deletion and retention (confirm with legal)
+### 4.10 Platform tables (adapters)
+
+| Model | Key fields | Keys / notes |
+|---|---|---|
+| **OutboxMessage** | channel (sms / email / push), to, template, params (jsonb), renderedText, purpose, createdAt | Written by placeholder drivers. Read on the Outbox screen: only when `APP_MODE=test`, behind staff login from batch 5 (#78). Codes appear here in plain text, so this table is never filled in production |
+| **RateCounter** | key (e.g. `sms:+9689…:2026-12-12T10`), count, windowEndsAt | unique key; atomic `INSERT … ON CONFLICT DO UPDATE`; expired rows cleaned by cron (#79) |
+
+### 4.11 Deletion and retention (confirm with legal)
 
 - **Days 0–30:** soft delete (`accountStatus = deleting`); the account can't be used.
 - **After 30 days:** hard delete or anonymise personal data. The phone number becomes reusable; the username stays reserved for another 90 days.
@@ -236,7 +287,7 @@ The admin traction dashboard is computed live from the tables in v1. Add a night
 - **DB** = CHECK constraint or foreign key
 - **UQ** = unique or partial-unique index
 - **SVC** = service logic, inside a transaction
-- **RQ** = Redis counter or BullMQ job
+- **RQ** = rate counter or background job: `RateCounter` in Postgres / inline or cron job in this phase (Redis / BullMQ later)
 
 Every DB and UQ row gets a test that proves the database rejects bad data.
 
@@ -249,7 +300,7 @@ Every DB and UQ row gets a test that proves the database rejects bad data.
 | ≤5 SMS per number per hour; resend after 60 s | RQ | sliding window per phone |
 | Under 18: stop and store nothing | SVC | full date checked in memory; only `birthYear` + `ageVerifiedAt` stored |
 | Password ≥8, 1 number, 1 uppercase | SVC | zod; argon2id |
-| 5 failed sign-ins → 15-min lock; 30-day sessions | RQ + DB | Redis counter per identifier; `lockedUntil`; `expiresAt` |
+| 5 failed sign-ins → 15-min lock; 30-day sessions | RQ + DB | rate counter per identifier; `lockedUntil`; `expiresAt` |
 | Admin access only with a staff session + TOTP | SVC | separate tRPC middleware and cookie |
 | Headline ≤120, About ≤2,600, comment ≤1,250, ProNode ≤400, request note 10–300 | DB | CHECK on length |
 | Long post 3,000–25,000 chars | DB | CHECK when format = long |
@@ -262,7 +313,7 @@ Every DB and UQ row gets a test that proves the database rejects bad data.
 | Name locked after university verification | SVC | `nameLockedAt` |
 | University domain on the approved list | SVC + DB | foreign key to UniversityDomain |
 | Edit a post within 24 h; one reply level | SVC | — |
-| Banned words (posts, comments, messages, Bloom replies) | SVC | normalised list cached in Redis |
+| Banned words (posts, comments, messages, Bloom replies) | SVC | normalised list cached in memory per function instance |
 | New accounts (<24 h): ≤10 posts, ≤20 messages per day | RQ | daily counters, Asia/Muscat day |
 | One vote per poll; one like/save/repost per item | UQ | composite PKs |
 | Bloom ≤8/day; Open seat for verified recruiters only; 24 h life | RQ + SVC + DB | counter; check; `expiresAt` |
@@ -285,7 +336,7 @@ Every DB and UQ row gets a test that proves the database rejects bad data.
 | Report: note required for "Other"; one report per person per target | DB + UQ | CHECK; unique (caseId, reporterId) |
 | Auto-hide at 3 reporters; scam-reported jobs hidden at once | SVC | sets `hiddenAt` in the same transaction |
 | Match weights add up to 100 | DB + SVC | CHECK; the admin form enforces it too |
-| Push limits: quiet hours 23:00–07:00 Asia/Muscat (except interview reminders), ≤3 grouped social per day, job match ≥70% ≤1 per day, new applicant ≤1 per job per hour | RQ | BullMQ notification worker |
+| Push limits: quiet hours 23:00–07:00 Asia/Muscat (except interview reminders), ≤3 grouped social per day, job match ≥70% ≤1 per day, new applicant ≤1 per job per hour | RQ | notification service (push placeholder in this phase) |
 | Export within 48 h; deletion after 30 days; username reserved 90 days | RQ | scheduled jobs |
 | Audit log append-only | DB | database permissions |
 
@@ -315,6 +366,20 @@ v1 builds the feed when it's read. Add caching only if it gets slow.
 - A partial index skips users who chose "hide from search".
 - **The database must use an ICU / non-"C" locale.** Under the "C" locale, pg_trgm treats Arabic letters as non-letters and indexes nothing.
 
+**Locale check on Supabase** (#101; run once per project and report the result):
+
+```sql
+select version();
+select datcollate, datctype, datlocprovider from pg_database where datname = current_database();
+select show_trgm('مهندس برمجيات');   -- must return Arabic trigrams, not {}
+```
+
+- **Arabic trigrams returned:** use `pn_normalize` + the trigram GIN indexes as above.
+- **Empty result:**
+  - fallback: `searchText ILIKE '%…%'` on the normalised text without a trigram index, which is fine at test-data scale;
+  - or a column with a non-"C" ICU collation if the host allows it.
+  - Revisit at launch (Postgres 16 + ICU, #67).
+
 **Messages and badges:**
 - Message `(chatId, createdAt desc, id)` for paging a conversation
 - ChatMember `(userId, lastMessageAt desc)` for the inbox order
@@ -323,6 +388,23 @@ v1 builds the feed when it's read. Add caching only if it gets slow.
 - ConnectionRequest `(toId)` on pending rows, for the Network badge
 
 ## 7. Frontend bugs to fix, and in which step
+
+The "Fixed in" column below still says B1–B10. In the story phase, each bug is fixed in the story that touches its domain (see STORY_STATUS.md):
+
+| Old step | Batch |
+|---|---|
+| B1 | 2 |
+| B2 | 4 (vouch: 5) |
+| B3 | 5 |
+| B4 | 5 for reports, 6 for posts, 11 for Blooms |
+| B5 | 9 |
+| B6 | 9 (CHAT-05 / HIRE-08) |
+| B7 | 3 |
+| B8 | 7–8 |
+| B9 | 5 for sanctions, 7 for company review, Backlog ADMIN-03 for the settings forms |
+| B10 | 10 for search, 12 for account jobs |
+
+Bug 7 (copied chats) waits for chat.
 
 | # | Bug or gap | Schema effect | Fixed in |
 |---|---|---|---|
@@ -349,6 +431,8 @@ v1 builds the feed when it's read. Add caching only if it gets slow.
 | 21 | The admin weights form doesn't require a total of 100 | CHECK + form validation | B9 |
 
 ## 8. tRPC routers and the frontend calls they replace
+
+The "Step" column uses the old B steps; see the batch mapping in section 7. The `chat` router is deferred (#81). `chat.slots.*` becomes `application.slots.offer / pick` (#99).
 
 Prototype-only actions are not carried over: `setPersona`, `resetDemo`, the simulate buttons, and the DevPanel's direct `update()` calls.
 "Acting as company" becomes an `asCompanyId` input, checked against CompanyMember.
@@ -378,49 +462,40 @@ Prototype-only actions are not carried over: `setPersona`, `resetDemo`, the simu
 | `analytics` | track (batch) | `track()` | B4 (first events), all steps |
 | REST | `/health`, `/uploads`, `/me/docv.pdf`, `/admin/traction.csv`, export download | — | B0, B2, B9, B10 |
 
-## 9. Build order (B0–B10)
+## 9. Build order
 
-One step at a time; stop after each.
+Replaced by the story batches in [STORY_STATUS.md](STORY_STATUS.md) (#72). The old B0–B10 scope is covered as follows:
+- B0 → batch 0 (FND-02, 03, 08, 09, 01);
+- B1 → batch 2;
+- the rest as in the section 7 mapping.
 
-| Step | Scope |
-|---|---|
-| **B0 Foundation** | npm workspaces; `docker-compose.yml` (Postgres 16 with ICU, Redis 7, MinIO, Mailpit); Fastify + tRPC skeleton; `/health`; zod env; error-code mapping (`TRPCError.data.appCode`); ESLint, Prettier, Vitest; GitHub Actions (lint + typecheck + test). **No domain tables yet.** |
-| **B1 Identity + auth** | Schema 4.1; migrations including hand-written CHECKs; OTP through the `SmsProvider` interface (console stub in dev); sessions; Redis rate limits; Asia/Muscat day handling. Then wire Onboarding and sign-in to the API behind the data-source switch. |
-| **B2 Profiles** | Profiles, DOCV items, skills, vouches, `user_badges` view; media upload flow (pre-signed URLs + Sharp / FFmpeg / ClamAV workers); university verification; preferences. |
-| **B3 Network** | Follows, requests (with cooldowns), connections, circles, blocks. |
-| **B4 Content** | Posts, nodes, comments, polls, reports and moderation, feed query, Blooms, BloomReply. |
-| **B5 Opportunities** | Jobs, applications + status state machine, match scoring on the server, courses, events. |
-| **B6 Messaging** | Chats over Socket.io, interview slots + reminders, opportunity invitations. |
-| **B7 Notifications** | Notification table, BullMQ worker with push limits and quiet hours, web-push subscriptions. |
-| **B8 Recruiter** | Companies, verification requests, team, access codes, join requests, workspace, campaigns. |
-| **B9 Admin** | Staff auth with TOTP, settings (domains, skills, banned words, weights, flags), moderation actions and sanctions, audit-log permissions, traction. |
-| **B10 Search and account jobs** | `pn_normalize` + trigram indexes + the search module; data export and account deletion / anonymisation jobs. |
+## 10. Rules for every story
 
-## 10. Rules for every step
-
-- **Stop after each step with:**
+- **One story = one branch** `feat/<ID>-<slug>` = one PR, squash-merged as `feat(<ID>): <name>` (#84). Commit only after the user approves.
+- **Stop after each story with:**
   - files changed;
   - migrations created;
-  - how to run and test it locally on Windows.
-- **Tests in every step:**
-  - Vitest for services and rules;
-  - tests proving the database constraints reject bad data (duplicate application, self-vouch, weights ≠ 100, etc.).
+  - how to run and test it locally on Windows;
+  - which acceptance criteria pass;
+  - the 390 / 768 / 1280 px checks in English and Arabic.
+- **Definition of Done** (#85):
+  - acceptance criteria pass on the real backend (tRPC + Zod + authorisation, Postgres, screen wired to the API);
+  - tests for the rules, plus tests proving the database constraints reject bad data;
+  - seed data covers the edge cases;
+  - STORY_STATUS.md updated.
 - `pn_normalize`: the shared test cases pass in both TypeScript and SQL.
-- **Seed data:** realistic Omani demo data per domain, matching the current mock store.
-- **Commits:**
-  - after approval, as `feat(api): B<N> - <name>`;
-  - never commit secrets; only `.env.example`.
+- **Test data, not demo data** (#82): synthetic personas and edge cases, re-runnable `db:reset` + `db:seed`, same ids as the mock store. `db:reset` is refused against `pronet-test`.
+- **Secrets:** never commit secrets; only `.env.example`. Staff passwords and TOTP secrets are only set through `staff:create`.
 - **Frontend changes stay limited to:**
   - routing a domain's direct `update()` calls through `actions.ts`;
-  - adding the data-source switch for that domain;
-  - fixing the section 7 bugs that step owns.
+  - the data-source switch for that domain;
+  - the story's screens and their responsive layout;
+  - the section 7 bugs that the story owns.
 
 ## 11. Still open
 
-- **Legal check of the retention rules (4.10):** 30-day soft delete, then purge or anonymise; messages removed for both sides; reports and audit kept 1 year.
-- **POC host:**
-  - not chosen yet;
-  - before choosing, confirm it supports **ICU locales and the pg_trgm extension**, because Arabic search depends on both;
-  - also confirm S3-compatible object storage (ODP Object Storage).
-- **Bloom reply → connection request:** decide the exact flow in B4. Who is the sender? Does it count against daily and pending limits? Does the reply text become the note?
+- **Legal check of the retention rules (4.11):** 30-day soft delete, then purge or anonymise; messages removed for both sides; reports and audit kept 1 year.
+- **Supabase region:** check the project-creation dropdown for a Gulf region. Otherwise Mumbai, with Vercel functions in `bom1` (#73).
+- **Supabase locale check result** (section 6): decides the Arabic search path.
 - **SMS provider:** Omantel or Ooredoo adapter, sender ID registration and cost per SMS.
+- **Launch host:** ODP. Postgres 16 with ICU and `pg_trgm`, plus S3-compatible object storage.

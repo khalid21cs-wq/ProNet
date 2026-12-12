@@ -168,6 +168,65 @@ Full plan: [BACKEND_PLAN.md](BACKEND_PLAN.md).
 | 70 | Build order B0–B10 (foundation, identity, profiles, network, content, opportunities, messaging, notifications, recruiter, admin, search + account jobs), one step at a time | Small, reviewable steps; each can be rolled back on its own |
 | 71 | Every step ships with Vitest tests, including tests proving the database constraints reject bad data, plus realistic Omani seed data; no secrets in git (`.env.example` only) | Rules are proven, not assumed |
 
-## Still open (from the approved doc)
+## Story-by-story phase (decided 12 Dec 2026)
 
-Public web DOCV page? · POC hosting provider: the stack is decided (#61), and the host must support ICU and `pg_trgm` (#67) · Legal confirmation of the retention rules (#56) · Beta universities and their email domains (placeholders seeded: SQU, GUtech, UTAS, Dhofar, Nizwa) · Who reviews companies/reports and how fast · What "Amplify" would do · First course partners and completion confirmation.
+- Tracker: [STORY_STATUS.md](STORY_STATUS.md). Official reference: [ProNet_v1_Sprint_Plan.docx](ProNet_v1_Sprint_Plan.docx).
+- These decisions change some earlier ones:
+  - #50 → #97 (Bloom replies)
+  - #54 → #80 (media placeholders)
+  - #61 → #73, #78 and #81 (no Redis, BullMQ, Socket.io, FFmpeg or ClamAV for now; they come later behind adapters)
+  - #65 → #73 (Vercel instead of Nginx in this phase)
+  - #67 → #101 (Postgres version and locale)
+  - #70 → #72 (story order replaces B0–B10)
+
+### How we work
+
+| # | Decision | Reason |
+|---|---|---|
+| 72 | Build by sprint-plan story, in the batch order of STORY_STATUS.md; this replaces build order B0–B10 | Each story is a whole, testable slice a user can check |
+| 73 | Hosting for this phase: Vercel Pro (frontend + API as Vercel functions) + Supabase (Postgres + Storage only). Both in the same region: Gulf if both offer one, otherwise Mumbai (`bom1` / ap-south-1). Two Supabase projects: **pronet-test** for the main deployment, **pronet-preview** shared by preview deployments (reset + seed allowed there only) | Fast to set up and cheap at test scale; same region keeps latency low; previews can never damage test data |
+| 74 | tRPC and REST handlers are framework-agnostic: one Vercel entry (fetch adapter at `/api/trpc/*`) and one Fastify entry (local + a later move to ODP) | We can leave Vercel without rewriting the API |
+| 75 | Prisma uses a pooled `DATABASE_URL` + `DIRECT_URL`. Migrations never run in the Vercel build. In CI, the migration job: runs on `main` only; sits behind a GitHub Environment with manual approval; connects through the **session pooler** (GitHub runners have no IPv6, so the direct host is unreachable). PR migrations never touch pronet-test | A bad preview build can never change the test database |
+| 76 | Supabase is only Postgres + Storage: no Supabase Auth, no `supabase-js`, no Supabase keys in the frontend. RLS is enabled with no policies on every table, and the Data API is turned off. The Prisma role owns the tables or has BYPASSRLS. A test proves that Prisma can read and write, and that a non-owner role without BYPASSRLS gets nothing | Supabase's auto-generated REST API then exposes nothing, while our own server keeps working |
+| 77 | Test deployments are access-restricted (Vercel deployment protection) and `noindex` | Test data and unfinished screens stay private |
+| 78 | External services go behind adapters in `server/src/adapters/`, and env chooses the driver: SMS, email, push, error tracking, jobs (inline now, BullMQ later), rate limits + counters (Postgres now, Redis later), transcoding, virus scan. The SMS and email placeholders write to an `OutboxMessage` table. Testers read it on an Outbox screen: only when `APP_MODE=test`, and behind staff login once ADMIN-01 exists (batch 5). `APP_MODE=production` refuses to start while any placeholder driver is set | Stories can be completed now; switching to real services is a config change, never a code change |
+| 79 | Rate limits and counters live in Postgres (`RateCounter`); jobs run inline in the request or by cron | No Redis needed at test scale |
+| 80 | Storage is real (Supabase Storage, S3 API, private bucket, signed URLs). Transcoding and virus scanning are placeholders: media get the status `not_transcoded` / `not_scanned`. A `not_scanned` file is visible with a "not scanned" label only when `APP_MODE=test`; in production it stays hidden until scanned (#54 unchanged) | Testers can use uploads without weakening the production rule |
+| 81 | No chat and no real-time in this phase: no Socket.io and no polling; notifications load when a screen opens. Chat-dependent buttons are shown **disabled with a "Coming soon" label** (one i18n key), not hidden. Chat-touching stories are PARTIAL and say what is missing | Clear scope; users can see what is coming |
+| 82 | Test data, not demo data. About 60 synthetic users across personas (student, graduate, job seeker, employee, recruiter, staff) with Arabic-only, English-only and bilingual names. Edge cases: max and min lengths, mixed text, empty and complete accounts. Every status of every entity, dense and sparse networks, reports, blocks. A re-runnable reset + seed that keeps the mock store's ids | Every acceptance criterion can be tested against real data |
+| 83 | Cross-device first: responsive steps 3–5 in batch 1; each screen's layout is finished in the story that completes it; PWA steps 8–10 in batch 13 | Every story is accepted on phone, tablet and laptop |
+| 84 | Branching: `main` is the only long-lived branch; one branch per story, `feat/<ID>-<slug>`. Squash-merge with the commit message `feat(<ID>): <name>`. Branch protection for now: PR required + CI green, **no required review** (the owner can't approve their own PRs). Add "1 review required" when Akram starts reviewing | Simple history with one commit per story, and protection that works with one active reviewer |
+| 85 | Definition of Done: the acceptance criteria pass on the real backend (tRPC + Zod + authorisation, Postgres, screen wired to the API); checked at 390 / 768 / 1280 px in English and Arabic; tests for the rules and database constraints; seed data covers the edge cases; STORY_STATUS updated. Placeholder stories end as "Done – integration pending" | One shared meaning of "done" |
+| 86 | The sprint plan is copied into `docs/` as the official reference and is never edited. STORY_STATUS.md is the living tracker and records every change to the acceptance criteria | A single source of truth that shows every change |
+
+### Answers to the open questions
+
+| # | Decision | Reason |
+|---|---|---|
+| 87 | FND-05: the brand guide wins: 44px buttons and 15px body (the sprint plan said 50px and 16px) | The brand guide is the newer design authority, and the tokens already follow it |
+| 88 | FND-02: keep the Vite + React SPA; no move to Next.js | The prototype works, and server rendering isn't needed until a public DOCV page (#90) |
+| 89 | ONB-09: the seed domains `squ.edu.om`, `gutech.edu.om`, `utas.edu.om`, `du.edu.om` and `unizwa.edu.om` are **placeholders**, and subdomains are accepted (e.g. `student.squ.edu.om`). ⚠️ The product owner confirms the real list before ONB-09 is Done | Students often have faculty subdomains; the real beta universities aren't final |
+| 90 | DOCV-10 (public DOCV link) waits until launch; status "Decision – deferred to launch" | It conflicts with the access gate and noindex of the test phase (#77) |
+| 91 | NET-04 Networking Strength, **v1 provisional** ⚠️ (must be approved before NET-04 is Done): `strength = min(100, round(connections × 3 + usedCircles × 5 + min(vouches, 40) × 0.5))`. `connections` = number of my connections. `usedCircles` = number of distinct circles among my connections. `vouches` = total vouches on my skills. The weights (3, 5, 0.5) and the vouch cap (40) are config values, not hard-coded | This is the formula the prototype uses today (`Network.tsx`); config lets it be tuned without a release |
+| 92 | DOCV-08 profile-strength meter moves from Backlog into batch 4. ⚠️ Formula to approve: 7 equal parts. The parts are header (headline + city + specialisation), About, photo, ≥1 experience or project, ≥3 skills, education and pitch. `pct = round(done / 7 × 100)` | The meter already exists, and onboarding (ONB-08) and the match score (5 %) both use it |
+| 93 | JOBS-05 / HIRE-06 match formula v1 = the implemented one. Skills 60, split equally between the job's required skills: vouched = full share, unvouched = half, missing = 0. Availability 15: full if hours and start date fit, half if close. Location 10: same city or remote. Field 10: same field. Profile 5: profile strength % × 5. Weights add up to 100 (#59). This closes the sprint plan's open question 4 | Simple and explainable; matches the "Why you match" screen |
+| 94 | Reviewers for the test phase: Khalid (admin) and Akram (moderator). The 48 h review timer counts **calendar hours**. The two staff accounts are seeded **without passwords**; the CLI command `staff:create` sets the password and TOTP | No staff passwords in seed files or git |
+| 95 | TRUST-02 is Done only when the reports queue exists. The reports-queue part of ADMIN-01 (with staff login + TOTP) moves into batch 5, right after TRUST-02. The Outbox screen moves behind staff login then. The company review tool (VERIFY-06) stays in batch 7 | A report nobody can read isn't a finished feature |
+| 96 | JOBS-06 / JOBS-07: courses and events are seed-only in this phase (realistic test content with external links). Course completion is self-reported and labelled "self-reported"; confirmation from the provider comes later. Admin entry screens go to the Backlog (ADMIN-02) | No course partners yet; the label keeps the skill evidence honest |
+| 97 | BLOOM-03: the actions are **Like + Save** (#16 wins over "Vouch"). A reply from a connection is a `BloomReply`, shown in a Replies list on the author's Bloom, with a notification. A reply from a non-connection becomes a connection request from the replier, with the reply text as the note. The normal note minimum applies, with no padding, and it counts against the replier's limits. The author sees it in Invitations with "replied to your Bloom" context; ignoring it stays silent | Replies work without chat, and strangers can't bypass connection limits |
+| 98 | CHAT-05 without chat: opportunity invitations appear pinned in the Notifications career tab (with Respond) and as a card on Opportunities. **Accept** → the invitation is accepted, the opportunity enters the tracker, and the recruiter is notified. **Decline** → the recruiter is notified, with the polite template as the message | The story's value (fixing bug 6) doesn't need chat |
+| 99 | HIRE-08 interview slots are built on the application now. The recruiter offers slots from candidate review, the candidate picks one in the tracker, both are notified, and the status moves to Interview. Model change: `InterviewSlotOffer` belongs to an application (`applicationId`), and `messageId` becomes optional. HIRE-08 moves from Deferred into batch 9 | Scheduling interviews is core to hiring, and doesn't need chat |
+| 100 | FND-07: when offline, write actions are disabled with a clear message; there is no queue of offline actions | Queued writes would conflict with limits and server rules |
+| 101 | Any Postgres ≥ 15 is accepted. A SQL locale check on the real database decides the Arabic search path: `pn_normalize` + trigram if `pg_trgm` produces Arabic trigrams, otherwise the fallback in BACKEND_PLAN section 6 | Supabase controls the version and locale, so we test instead of assuming |
+
+Commit format and squash merges are in #84; the regions and the two Supabase projects are in #73; the Outbox visibility is in #78.
+
+## Still open
+
+- Legal confirmation of the retention rules (#56).
+- ⚠️ The real beta universities and their email domains (#89), needed before ONB-09 is Done.
+- ⚠️ Approval of the Networking Strength formula (#91) and the profile-strength formula (#92).
+- Course partners and confirmation of completion by providers (#96).
+- The Supabase region: check whether a Gulf region is offered when creating the projects; otherwise Mumbai (#73).
+- What "Amplify" would do.
+- Public DOCV page: decided for launch (#90).
