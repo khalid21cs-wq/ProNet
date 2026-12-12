@@ -14,10 +14,30 @@ build/
 *.tsbuildinfo
 .eslintcache
 
-# Environment files (keep an example file if one is added later)
+# Environment files: only .env.example files are committed (in any folder)
 .env
 .env.*
 !.env.example
+
+# Keys and credentials
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+.claude/settings.local.json
+
+# Python virtual environments (browser tests)
+.venv/
+venv/
+
+# Local service data (Docker volumes, MinIO, uploads, dumps)
+.docker-data/
+docker-data/
+minio-data/
+uploads/
+*.dump
+*.sql.gz
 
 # Logs
 *.log
