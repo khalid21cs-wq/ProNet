@@ -42,7 +42,7 @@ Where this plan and DECISIONS #72–#101 differ, the decisions win.
 | Push | `push` adapter: placeholder | Web push (VAPID) |
 | Error tracking | `errors` adapter: console | Sentry (self-hosted or EU) |
 | Auth | Our own sessions: `Session` table, argon2id password hashes, httpOnly + Secure + SameSite=Lax cookie. Staff use a separate table, login, TOTP and cookie. **No Supabase Auth.** | Same |
-| Hosting | **Vercel Pro**: static PWA + functions, same origin, so no CORS. Supabase and Vercel functions in the same region (Gulf if both offer one, otherwise Mumbai). Deployments are access-restricted + `noindex`. | Our own Nginx at Oman Data Park |
+| Hosting | **Vercel Pro**: static PWA + functions, same origin, so no CORS. Supabase (`ap-southeast-2`, Sydney) and Vercel functions (`syd1`, Sydney) in the same region (#73). Deployments are access-restricted + `noindex`. | Our own Nginx at Oman Data Park |
 | Config | Env validated with zod at startup; the server refuses to boot if anything is missing. **`APP_MODE` = `test` or `production`**: production refuses to start if any adapter uses a placeholder driver. `.env.example` only; never commit secrets. | Same |
 | Quality | ESLint, Prettier, Vitest, GitHub Actions (lint + typecheck + test + npm audit) | Same |
 
@@ -366,7 +366,15 @@ v1 builds the feed when it's read. Add caching only if it gets slow.
 - A partial index skips users who chose "hide from search".
 - **The database must use an ICU / non-"C" locale.** Under the "C" locale, pg_trgm treats Arabic letters as non-letters and indexes nothing.
 
-**Locale check on Supabase** (#101; run once per project and report the result):
+**Locale check on Supabase** (#101; run once per project and report the result).
+
+**Result on 12 Dec 2026:**
+- Postgres 17; `datlocprovider = i` (ICU); `datlocale = en-US`; collate and ctype `en_US.UTF-8`.
+- `show_trgm` on Arabic text returns trigrams. pg_trgm shows multibyte trigrams as hashed `0x…` values; that is normal, and they are indexed.
+- **Decision: the trigram path is used; the fallback below is not needed.**
+- DISC-03 adds a test that runs `EXPLAIN` on an Arabic query and checks that the GIN index is used.
+
+The check:
 
 ```sql
 select version();
@@ -495,7 +503,5 @@ Replaced by the story batches in [STORY_STATUS.md](STORY_STATUS.md) (#72). The o
 ## 11. Still open
 
 - **Legal check of the retention rules (4.11):** 30-day soft delete, then purge or anonymise; messages removed for both sides; reports and audit kept 1 year.
-- **Supabase region:** check the project-creation dropdown for a Gulf region. Otherwise Mumbai, with Vercel functions in `bom1` (#73).
-- **Supabase locale check result** (section 6): decides the Arabic search path.
 - **SMS provider:** Omantel or Ooredoo adapter, sender ID registration and cost per SMS.
 - **Launch host:** ODP. Postgres 16 with ICU and `pg_trgm`, plus S3-compatible object storage.

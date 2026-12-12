@@ -252,7 +252,7 @@ One story = one branch (`feat/<ID>-<slug>`) = one squash-merged PR. Before a dom
 |---|---|---|---|---|---|---|---|---|
 | DISC-01 | Explore grid by topic | READY | To do | 10 | FEED-01 | — | EX-01, EMPTY-EX | — |
 | DISC-02 | Watch live events | PARTIAL | To do | 10 | JOBS-07 | — | EX-02 | **Missing:** live viewer counts and Q&A updates (refresh on open only, no polling) |
-| DISC-03 | Global search, en + ar | READY | To do | 10 | most domains | Supabase locale check (#101) | EX-03, EMPTY-SR | `pn_normalize` + trigram, or the fallback |
+| DISC-03 | Global search, en + ar | READY | To do | 10 | most domains | — | EX-03, EMPTY-SR | `pn_normalize` + trigram GIN (locale check passed, #101); test that `EXPLAIN` uses the index for Arabic queries |
 
 ### E12 · Blooms
 
@@ -297,3 +297,5 @@ Per-screen layouts (old steps 6a–6h) are done inside the story that completes 
 | Date | Change |
 |---|---|
 | 12 Dec 2026 | Created from the sprint plan with the decisions of 12 Dec (#72–#101) |
+| 12 Dec 2026 | Supabase check: Postgres 17, ICU `en-US`, Arabic trigrams work; DISC-03 no longer blocked |
+| 12 Dec 2026 | Region: Supabase `ap-southeast-2` + Vercel `syd1` (Sydney) (#73) |

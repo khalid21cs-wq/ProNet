@@ -184,7 +184,7 @@ Full plan: [BACKEND_PLAN.md](BACKEND_PLAN.md).
 | # | Decision | Reason |
 |---|---|---|
 | 72 | Build by sprint-plan story, in the batch order of STORY_STATUS.md; this replaces build order B0–B10 | Each story is a whole, testable slice a user can check |
-| 73 | Hosting for this phase: Vercel Pro (frontend + API as Vercel functions) + Supabase (Postgres + Storage only). Both in the same region: Gulf if both offer one, otherwise Mumbai (`bom1` / ap-south-1). Two Supabase projects: **pronet-test** for the main deployment, **pronet-preview** shared by preview deployments (reset + seed allowed there only) | Fast to set up and cheap at test scale; same region keeps latency low; previews can never damage test data |
+| 73 | Hosting for this phase: Vercel Pro (frontend + API as Vercel functions) + Supabase (Postgres + Storage only). Both in the same region. **Chosen (12 Dec 2026): Supabase `ap-southeast-2` (Sydney); Vercel functions in `syd1` (Sydney).** The original preference was Gulf, then Mumbai. Two Supabase projects: **pronet-test** for the main deployment, **pronet-preview** shared by preview deployments (reset + seed allowed there only) | Fast to set up and cheap at test scale; same region keeps latency low; previews can never damage test data |
 | 74 | tRPC and REST handlers are framework-agnostic: one Vercel entry (fetch adapter at `/api/trpc/*`) and one Fastify entry (local + a later move to ODP) | We can leave Vercel without rewriting the API |
 | 75 | Prisma uses a pooled `DATABASE_URL` + `DIRECT_URL`. Migrations never run in the Vercel build. In CI, the migration job: runs on `main` only; sits behind a GitHub Environment with manual approval; connects through the **session pooler** (GitHub runners have no IPv6, so the direct host is unreachable). PR migrations never touch pronet-test | A bad preview build can never change the test database |
 | 76 | Supabase is only Postgres + Storage: no Supabase Auth, no `supabase-js`, no Supabase keys in the frontend. RLS is enabled with no policies on every table, and the Data API is turned off. The Prisma role owns the tables or has BYPASSRLS. A test proves that Prisma can read and write, and that a non-owner role without BYPASSRLS gets nothing | Supabase's auto-generated REST API then exposes nothing, while our own server keeps working |
@@ -217,7 +217,7 @@ Full plan: [BACKEND_PLAN.md](BACKEND_PLAN.md).
 | 98 | CHAT-05 without chat: opportunity invitations appear pinned in the Notifications career tab (with Respond) and as a card on Opportunities. **Accept** → the invitation is accepted, the opportunity enters the tracker, and the recruiter is notified. **Decline** → the recruiter is notified, with the polite template as the message | The story's value (fixing bug 6) doesn't need chat |
 | 99 | HIRE-08 interview slots are built on the application now. The recruiter offers slots from candidate review, the candidate picks one in the tracker, both are notified, and the status moves to Interview. Model change: `InterviewSlotOffer` belongs to an application (`applicationId`), and `messageId` becomes optional. HIRE-08 moves from Deferred into batch 9 | Scheduling interviews is core to hiring, and doesn't need chat |
 | 100 | FND-07: when offline, write actions are disabled with a clear message; there is no queue of offline actions | Queued writes would conflict with limits and server rules |
-| 101 | Any Postgres ≥ 15 is accepted. A SQL locale check on the real database decides the Arabic search path: `pn_normalize` + trigram if `pg_trgm` produces Arabic trigrams, otherwise the fallback in BACKEND_PLAN section 6 | Supabase controls the version and locale, so we test instead of assuming |
+| 101 | Any Postgres ≥ 15 is accepted. A SQL locale check on the real database decides the Arabic search path: `pn_normalize` + trigram if `pg_trgm` produces Arabic trigrams, otherwise the fallback in BACKEND_PLAN section 6. **Result (12 Dec 2026):** Postgres 17, ICU provider, locale `en-US`, collate/ctype `en_US.UTF-8`; `show_trgm` returns Arabic trigrams, so search uses `pn_normalize` + trigram GIN indexes and the fallback is not needed | Supabase controls the version and locale, so we test instead of assuming |
 
 Commit format and squash merges are in #84; the regions and the two Supabase projects are in #73; the Outbox visibility is in #78.
 
@@ -227,6 +227,5 @@ Commit format and squash merges are in #84; the regions and the two Supabase pro
 - ⚠️ The real beta universities and their email domains (#89), needed before ONB-09 is Done.
 - ⚠️ Approval of the Networking Strength formula (#91) and the profile-strength formula (#92).
 - Course partners and confirmation of completion by providers (#96).
-- The Supabase region: check whether a Gulf region is offered when creating the projects; otherwise Mumbai (#73).
 - What "Amplify" would do.
 - Public DOCV page: decided for launch (#90).
