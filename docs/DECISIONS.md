@@ -133,6 +133,41 @@ The updated wireframes now follow the approved document on almost everything (no
 - **Admin panel** (dashboard, company requests, reports, users, settings, content tools, audit log; 2FA; Admin/Moderator).
 - **Four data states** and the prototype panel to review them.
 
+## Backend (decided 5 Dec 2026)
+
+Full plan: [BACKEND_PLAN.md](BACKEND_PLAN.md).
+
+| # | Decision | Reason |
+|---|---|---|
+| 44 | One company per user in v1, stored in a `CompanyMember` table with a unique `userId` | Matches the app today, and several companies per user can be allowed later without a redesign |
+| 45 | The full date of birth is checked at sign-up but never stored: only `birthYear` + `ageVerifiedAt` | Data minimisation under Oman's PDPL |
+| 46 | Staff use a separate `StaffAccount` table with mandatory TOTP 2FA, their own login and their own session cookie | A normal user session must never reach admin procedures |
+| 47 | A deleted account's phone number can be reused after the 30-day deletion window; its username stays reserved for 90 days | Carriers recycle numbers; the username reservation stops impersonation of a recently deleted user |
+| 48 | Daily limits reset at midnight Asia/Muscat, on the server and in the frontend (which used UTC) | Users' "day" is Oman time |
+| 49 | Withdrawing a connection request starts a 7-day cooldown; ignoring starts 30 days; both bind only the original sender | Prevents notification spam without stopping the other person from connecting |
+| 50 | Bloom replies are stored in their own `BloomReply` table, never padded or disguised as connection requests; the Bloom author can turn a reply into a request | Replies stay honest, and the author keeps control |
+| 51 | View-once exists for Blooms only, not messages | View-once messages would complicate reporting and moderation evidence on a professional network |
+| 52 | Counters (likes, applicants, followers…) are stored and updated in the same transaction, with a nightly reconcile job | Fast reads without drifting numbers |
+| 53 | Search uses Postgres `pg_trgm` in v1, behind one search module; no Algolia | Data must stay in Oman, and the module lets us move to OpenSearch / Meilisearch later |
+| 54 | Media go through an S3-compatible storage module (MinIO in dev, ODP Object Storage in production). Workers process every upload: Sharp resizes images and strips EXIF/GPS; FFmpeg converts videos to H.264 MP4 + poster; ClamAV scans PDFs and CR certificates before they are visible | iOS uploads HEVC/MOV and Chrome records WebM, so playback breaks without conversion; metadata stripping protects location privacy; scanning blocks malware |
+| 55 | Analytics events go in a monthly-partitioned Postgres table; no external tool | Data residency |
+| 56 | Deleted accounts: soft delete for 30 days, then hard delete or anonymise. Their messages are removed for the other person too ("Message removed"). Report cases and audit entries are kept 1 year, shown as "Deleted user". **To confirm with legal.** | Honours deletion while keeping moderation evidence for a limited time |
+| 57 | Notifications store a key + params. The app renders in-app text; the server renders push text in the user's language | Text follows the user's language, and copy changes don't need data migrations |
+| 58 | The OTP lock lasts 15 minutes, as its own rule value, separate from the 10-minute code validity | The frontend reused the validity time by mistake |
+| 59 | Match weights must add up to 100, enforced in the database and in the admin form; applications store `matchScoreAtApply` | Stops broken scores, and recruiters see the score as it was when the person applied |
+| 60 | The admin traction dashboard is computed live from the tables in v1; a nightly summary table only if it gets slow | Simplest correct option at launch scale |
+| 61 | Server stack: Node.js + TypeScript, Fastify + tRPC, Prisma, PostgreSQL 16, Redis + BullMQ, Socket.io; UUID primary keys on every table | Decided by the team; typed end to end with the React frontend |
+| 62 | npm workspaces with `server/` and `shared/` added; the frontend stays in `src/` | No disruption to the paused responsive work |
+| 63 | `shared/` holds the zod schemas, `rules.ts`, error codes, `pn_normalize` test cases and the `AppRouter` type, and the frontend imports from it | Every rule exists in one place |
+| 64 | Our own session auth (`Session` table, argon2id, httpOnly + Secure + SameSite=Lax cookie); no NextAuth | We aren't on Next.js, and the session design is already specified |
+| 65 | Nginx serves the PWA and proxies `/api` and `/socket.io` to the server | Same origin, so no CORS and simpler cookies |
+| 66 | Environment config is validated with zod at startup; the server refuses to boot if anything is missing | Fails fast instead of failing at runtime |
+| 67 | Postgres 16 is created with an ICU UTF-8 locale; any POC host must support ICU locales and `pg_trgm` | Arabic search depends on both |
+| 68 | Frontend wiring uses a data-source switch per domain (`mock` / `api`). Before a domain is wired, its direct `update()` calls move into `actions.ts` | The prototype keeps working while domains move to the real API one by one |
+| 69 | Each frontend bug from the backend audit (BACKEND_PLAN.md section 7) is fixed in the build step that touches its domain | Fixes land with the code they depend on |
+| 70 | Build order B0–B10 (foundation, identity, profiles, network, content, opportunities, messaging, notifications, recruiter, admin, search + account jobs), one step at a time | Small, reviewable steps; each can be rolled back on its own |
+| 71 | Every step ships with Vitest tests, including tests proving the database constraints reject bad data, plus realistic Omani seed data; no secrets in git (`.env.example` only) | Rules are proven, not assumed |
+
 ## Still open (from the approved doc)
 
-Public web DOCV page? · Final technology & hosting · Beta universities and their email domains (placeholders seeded: SQU, GUtech, UTAS, Dhofar, Nizwa) · Who reviews companies/reports and how fast · What "Amplify" would do · First course partners and completion confirmation.
+Public web DOCV page? · POC hosting provider: the stack is decided (#61), and the host must support ICU and `pg_trgm` (#67) · Legal confirmation of the retention rules (#56) · Beta universities and their email domains (placeholders seeded: SQU, GUtech, UTAS, Dhofar, Nizwa) · Who reviews companies/reports and how fast · What "Amplify" would do · First course partners and completion confirmation.
