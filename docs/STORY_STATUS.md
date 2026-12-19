@@ -101,7 +101,7 @@ One story = one branch (`feat/<ID>-<slug>`) = one squash-merged PR. Before a dom
 | ID | Story | Category | Status | Batch | Depends on | Blocked by | Screens | Notes |
 |---|---|---|---|---|---|---|---|---|
 | FND-01 | Protected repo, CI, preview deploys | READY | To do | 0 | FND-02 | GitHub remote + Vercel project | — | Protection: PR + CI green, **no required review** until Akram reviews (#84). CI: lint, typecheck, tests, npm audit. Migration job on main only, behind a GitHub Environment with manual approval, using the session pooler (#75) |
-| FND-02 | Base stack wired | READY | To do | 0 | — | — | — | Vite + React (#88). tRPC + Zod; Vercel fetch entry + Fastify entry; zod env; `APP_MODE`; adapter skeleton; auth middleware stub |
+| FND-02 | Base stack wired | READY | In review | 0 | — | — | — | Vite + React (#88). tRPC + Zod; Vercel fetch entry + Fastify entry; zod env; `APP_MODE`; adapter skeleton; auth middleware stub |
 | FND-03 | v1 data model + seed | READY | To do | 0 | FND-02 | Supabase projects | — | Core tables + **RLS on every table**; Prisma role owns tables or has BYPASSRLS, **with a test** that a non-owner role gets nothing (#76). Re-runnable `db:reset` / `db:seed`, test-data framework (#82) |
 | FND-04 | Same top bar + tabs everywhere | READY | To do | 1 | — | — | HM-01, RW-01 | Responsive step 3: bottom tabs / rail / white sidebar; 5 tabs, 4 for recruiters |
 | FND-05 | Design tokens + base components | READY | To do | 1 | — | — | All | Acceptance criteria updated: 44px buttons, 15px body (#87). Tokens already wired (step 1) |
@@ -299,3 +299,4 @@ Per-screen layouts (old steps 6a–6h) are done inside the story that completes 
 | 12 Dec 2026 | Created from the sprint plan with the decisions of 12 Dec (#72–#101) |
 | 12 Dec 2026 | Supabase check: Postgres 17, ICU `en-US`, Arabic trigrams work; DISC-03 no longer blocked |
 | 12 Dec 2026 | Region: Supabase `ap-southeast-2` + Vercel `syd1` (Sydney) (#73) |
+| 12 Dec 2026 | FND-02 in review: server workspace, tRPC (Vercel + Fastify entries), Zod env, Prisma 7 + Docker Postgres 17, Outbox adapters. TypeScript 5.6 → 5.9 (tRPC needs ≥ 5.7.2) |

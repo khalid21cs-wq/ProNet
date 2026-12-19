@@ -1,0 +1,18 @@
+// Error codes shared by the server and the frontend.
+// The server sends one of these as `error.data.appCode`; the frontend turns it into en/ar copy.
+// Stories add their own codes here (e.g. 'otp.locked', 'username.taken').
+
+export const APP_ERROR_CODES = [
+  'auth.required', // no valid session
+  'auth.forbidden', // signed in, but not allowed
+  'validation', // input failed the Zod schema
+  'not_found',
+  'rate_limited',
+  'internal', // anything unexpected; details are never sent to the client
+] as const;
+
+export type AppErrorCode = (typeof APP_ERROR_CODES)[number];
+
+export function isAppErrorCode(value: unknown): value is AppErrorCode {
+  return typeof value === 'string' && (APP_ERROR_CODES as readonly string[]).includes(value);
+}
