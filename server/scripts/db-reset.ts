@@ -7,6 +7,7 @@
 //   (on Supabase: postgres.<project-ref>), so a reset can't hit the wrong project by accident;
 // - never when APP_MODE=production. pronet-test is never reset (DECISIONS #73).
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { loadDotEnvFile, loadEnv } from '../src/env.js';
 
 loadDotEnvFile('.env');
@@ -29,10 +30,14 @@ if (!local) {
   console.warn(`Resetting REMOTE database ${url.hostname} as ${user}.`);
 }
 
-function run(cmd: string, args: string[]): void {
-  const r = spawnSync(cmd, args, { stdio: 'inherit', shell: process.platform === 'win32' });
+// Runs Node itself with a script path: no shell, so no DEP0190 warning and no argument quoting issues.
+const require = createRequire(import.meta.url);
+const prismaCli = require.resolve('prisma/build/index.js');
+
+function node(args: string[]): void {
+  const r = spawnSync(process.execPath, args, { stdio: 'inherit' });
   if (r.status !== 0) process.exit(r.status ?? 1);
 }
 
-run('npx', ['prisma', 'migrate', 'reset', '--force']);
-run('npx', ['tsx', 'prisma/seed.ts']);
+node([prismaCli, 'migrate', 'reset', '--force']);
+node(['--import', 'tsx', 'prisma/seed.ts']);

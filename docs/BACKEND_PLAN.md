@@ -42,9 +42,9 @@ Where this plan and DECISIONS #72–#101 differ, the decisions win.
 | Push | `push` adapter: placeholder | Web push (VAPID) |
 | Error tracking | `errors` adapter: console | Sentry (self-hosted or EU) |
 | Auth | Our own sessions: `Session` table, argon2id password hashes, httpOnly + Secure + SameSite=Lax cookie. Staff use a separate table, login, TOTP and cookie. **No Supabase Auth.** | Same |
-| Hosting | **Vercel Pro**: static PWA + functions, same origin, so no CORS. Supabase (`ap-southeast-2`, Sydney) and Vercel functions (`syd1`, Sydney) in the same region (#73). Deployments are access-restricted + `noindex`. | Our own Nginx at Oman Data Park |
+| Hosting | **Vercel Pro**: static PWA + functions, same origin, so no CORS. Supabase (projects `pronet-test` and `pronet-preview`) and Vercel functions in the same region (#73; region to confirm). Deployments are access-restricted + `noindex`. | Our own Nginx at Oman Data Park |
 | Config | Env validated with zod at startup; the server refuses to boot if anything is missing. **`APP_MODE` = `test` or `production`**: production refuses to start if any adapter uses a placeholder driver. `.env.example` only; never commit secrets. | Same |
-| Quality | ESLint, Prettier, Vitest, GitHub Actions (lint + typecheck + test + npm audit) | Same |
+| Quality | ESLint, Prettier, Vitest, GitHub Actions (lint + typecheck + test + `npm audit --omit=dev`, #102) | Same |
 
 **Supabase security** (#76):
 - Supabase provides only Postgres and Storage: no Supabase Auth, no `supabase-js` data client, no Supabase keys in the frontend.
