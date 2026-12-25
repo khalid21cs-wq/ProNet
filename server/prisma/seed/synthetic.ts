@@ -256,4 +256,13 @@ export function addSynthetic(d: SeedData): void {
   network(d);
   jobsAndApplications(d);
   posts(d);
+  demoBackup(d); // last, so the rows above (and their phone numbers) don't change
+}
+
+/** Backup student for the demo (DEMO.backup): like Khalsa, but has applied to nothing. */
+function demoBackup(d: SeedData): void {
+  person(d, 'u_gen_backup', 'university_student',
+    { username: 'shatha.balushi', firstName: 'Shatha', lastName: 'Al Balushi', nameAlt: 'شذى البلوشية', createdAt: hoursAgo(DAY * 150).toISOString() },
+    { headline: 'Computer Science student at SQU', specialisation: 'Front-end development', university: 'Sultan Qaboos University', gradYear: 2027, major: 'Computer Science' },
+    ['react', 'js', 'html', 'figma']);
 }

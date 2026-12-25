@@ -131,7 +131,7 @@ One story = one branch (`feat/<ID>-<slug>`) = one squash-merged PR. Before a dom
 
 | ID | Story | Category | Status | Batch | Depends on | Blocked by | Screens | Notes |
 |---|---|---|---|---|---|---|---|---|
-| AUTH-01 | Sign in with phone, email or username | READY | To do | 2 | ONB-06 | — | ON-10 | httpOnly session cookie |
+| AUTH-01 | Sign in with phone, email or username | READY | Partial (demo slice) | 2 | ONB-06 | — | ON-10 | httpOnly session cookie. **Built:** `auth.signIn` / `signOut` / `me`, `Session` table (token hash only, 30 days), argon2id, sign-in screen wired. **Missing for Done:** accounts get passwords only from `demo:passwords` until sign-up (ONB-06) exists; lockout is AUTH-02 |
 | AUTH-02 | Field errors + lockout | READY | To do | 2 | AUTH-01 | — | ON-11 | 5 failures → 15 min |
 | AUTH-03 | Reset password with a code | PLACEHOLDER | To do | 2 | AUTH-01, ONB-03 | — | ON-12, 12B, 12C | Code via the Outbox; "sign out other devices" ticked by default |
 | AUTH-04 | Change password | READY | To do | 4 | AUTH-01 | — | PR-11 | Current password checked (fixes bug 13) |
@@ -302,3 +302,4 @@ Per-screen layouts (old steps 6a–6h) are done inside the story that completes 
 | 19 Dec 2026 | Sydney project deleted; Supabase projects are `pronet-test` and `pronet-preview`, region to confirm. ONB-09 can end as "Done – integration pending (real domain list)". CI audit policy #102 |
 | 12 Dec 2026 | FND-02 in review: server workspace, tRPC (Vercel + Fastify entries), Zod env, Prisma 7 + Docker Postgres 17, Outbox adapters. TypeScript 5.6 → 5.9 (tRPC needs ≥ 5.7.2) |
 | 25 Dec 2026 | FND-02 merged (PR #1). FND-03 done: 19 core models, CHECK rules + RLS on every table, re-runnable seed (60 users), 50 tests on a fresh database (#103–#106) |
+| 25 Dec 2026 | Demo (26 Dec) on Sydney, test data only (#108). noindex (#107). AUTH-01 Partial (demo slice): real sessions, sign-in screen on the API, demo passwords from an env var (#112, #113) |

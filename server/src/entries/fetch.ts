@@ -12,7 +12,7 @@ export function createFetchHandlers(getDeps: () => Deps) {
         endpoint: '/api/trpc',
         req,
         router: appRouter,
-        createContext: () => createContext(getDeps(), req.headers),
+        createContext: ({ resHeaders }) => createContext(getDeps(), req.headers, (c) => resHeaders.append('set-cookie', c)),
         onError: logUnexpected,
       }),
     health: async (): Promise<Response> => {

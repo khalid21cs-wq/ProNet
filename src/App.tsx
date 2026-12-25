@@ -2,6 +2,8 @@ import { Suspense, lazy, useEffect } from 'react';
 import { HashRouter, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { useStore } from '@/store/store';
 import { AppShell } from '@/components/shell/AppShell';
+import { LIVE } from '@/api/live';
+import { restoreSession } from '@/api/session';
 // The admin panel is only for the ProNet team, so it loads separately from the app.
 const AdminApp = lazy(() => import('./admin/Admin').then((m) => ({ default: m.AdminApp })));
 
@@ -21,6 +23,8 @@ const Router = hashRoutingWorks() ? HashRouter : MemoryRouter;
 
 export default function App() {
   const lang = useStore((s) => s.lang);
+  // With the backend on, the session cookie decides who is signed in (AUTH-01).
+  useEffect(() => { if (LIVE) void restoreSession(); }, []);
   useEffect(() => {
     // Layouts flip automatically for right-to-left (approved spec).
     document.documentElement.lang = lang;

@@ -1,5 +1,6 @@
 // What every request gets. Built the same way by the Vercel entry and the Fastify entry.
 import { createAdapters, type Adapters } from './adapters/index.js';
+import { findSession, readCookie, SESSION_COOKIE } from './auth/session.js';
 import { getDb, type Db } from './db.js';
 import type { Env } from './env.js';
 
@@ -12,8 +13,12 @@ export interface Deps {
 
 export interface Context extends Deps {
   headers: Headers;
+  /** Adds a Set-Cookie header to the response. */
+  setCookie: (cookie: string) => void;
   /** The signed-in user, or null. */
   userId: string | null;
+  /** The current session (AUTH-01), or null. */
+  sessionId: string | null;
 }
 
 export function createDeps(env: Env): Deps {
@@ -21,14 +26,14 @@ export function createDeps(env: Env): Deps {
   return { env, db, adapters: createAdapters(env, db) };
 }
 
-export async function createContext(deps: Deps, headers: Headers): Promise<Context> {
-  return { ...deps, headers, userId: await resolveSession(deps, headers) };
+export async function createContext(deps: Deps, headers: Headers, setCookie: (cookie: string) => void = () => {}): Promise<Context> {
+  const session = await resolveSession(deps, headers);
+  return { ...deps, headers, setCookie, userId: session?.userId ?? null, sessionId: session?.sessionId ?? null };
 }
 
-/**
- * Auth stub. Sessions (httpOnly cookie → Session table) arrive with AUTH-01.
- * Until then no request is signed in, so every authed procedure answers `auth.required`.
- */
-async function resolveSession(_deps: Deps, _headers: Headers): Promise<string | null> {
-  return null;
+/** The session cookie → an active session (AUTH-01). No cookie means no database call. */
+async function resolveSession(deps: Deps, headers: Headers) {
+  const token = readCookie(headers, SESSION_COOKIE);
+  if (!token || token.length > 128) return null;
+  return findSession(deps.db, token);
 }

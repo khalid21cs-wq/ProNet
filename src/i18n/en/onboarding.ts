@@ -39,6 +39,8 @@ const onboarding = {
     forgot: 'Forgot password?', wrongPw: 'Incorrect password. {n} attempts left before a short lock.', lockedMsg: 'Too many tries. Sign-in is locked for {n} minutes — reset your password to get in now.',
     cantRemember: 'Can’t remember it?', resetFast: 'Reset your password in under a minute', newHere: 'New to ProNet? Create account',
     demoSignin: 'Demo: {user} (student) or {rec} (recruiter) · password {pw}',
+    wrongCreds: 'That username, phone or email and password don’t match. Check them and try again.',
+    unavailable: 'This account can’t be used right now. Contact ProNet support.',
     resetTitle: 'Reset password', forgotTitle: 'Forgot your password?', forgotBody: 'Enter the email or phone on your account. We’ll send a 6-digit reset code.',
     emailOrPhone: 'Email or phone', whatNext: 'What happens next', next1: 'Enter the 6-digit code we send you', next2: 'Create a new password (same rules as sign-up)',
     next3: 'Choose whether to sign out of all other devices', sendReset: 'Send reset code', backSignin: 'Back to sign in',

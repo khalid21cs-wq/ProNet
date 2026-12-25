@@ -28,7 +28,7 @@ describe('tRPC router (FND-02)', () => {
     expect(await api.system.health.query()).toMatchObject({ ok: false, db: false });
   });
 
-  it('auth middleware stub: authed procedures answer auth.required', async () => {
+  it('without a session, authed procedures answer auth.required', async () => {
     const e = await failure(clientFor(appRouter, fakeDeps()).system.whoami.query());
     expect(e.data.httpStatus).toBe(401);
     expect(e.data.appCode).toBe('auth.required');
