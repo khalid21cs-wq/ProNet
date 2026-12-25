@@ -239,7 +239,7 @@ One story = one branch (`feat/<ID>-<slug>`) = one squash-merged PR. Before a dom
 | ID | Story | Category | Status | Batch | Depends on | Blocked by | Screens | Notes |
 |---|---|---|---|---|---|---|---|---|
 | JOBS-01 | Opportunities tab + tracker | READY | Partial (demo slice) | 9 | HIRE-02 | — | OP-01, EMPTY-OP | Shows opportunity-invitation cards (#98). **Built:** `job.list` (open jobs of approved companies, not yet applied), `job.myApplications`, tracker tiles; one batched request. **Missing:** match ranking (JOBS-05; no match % shown), saved/referred tiles, opportunity-invitation cards, courses/events on real data |
-| JOBS-02 | Job detail page | PARTIAL | To do | 9 | JOBS-01 | — | OP-02 | **Missing:** Ask opening a chat (disabled, "Coming soon") |
+| JOBS-02 | Job detail page | PARTIAL | Partial (demo slice) | 9 | JOBS-01 | — | OP-02 | **Built:** `job.get` (visible to candidates when open; to applicants after it closes; to company members as drafts), detail screen with overview / requirements / company. **Missing:** Ask opening a chat (disabled, "Coming soon"), save, report, "why you match" (JOBS-05) |
 | JOBS-03 | One-tap apply | READY | To do | 9 | JOBS-02 | — | OP-03 | Stores `matchScoreAtApply` |
 | JOBS-04 | Applications tracker | READY | To do | 9 | JOBS-03 | — | OP-04 | History from `ApplicationStatusEvent`; interview slot picking (#99) |
 | JOBS-05 | Match score + upskill nudge | READY | To do | 9 | JOBS-01 | — | OP-01 | Formula v1 (#93), computed on the server |
