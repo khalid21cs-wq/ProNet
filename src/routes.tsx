@@ -16,7 +16,7 @@ import { Blocked, CareerPush, ChangePassword, DownloadData, LanguageScreen, Sess
 import { RecruiterPlans, StudentPlus } from './screens/pay/Pay';
 import { JoinEmployer, RecruiterBuild, RecruiterCompany, RecruiterEmail, RecruiterPreview, RecruiterStart, RecruiterStatus } from './screens/recruiter/Recruiter';
 import { Applicants, Campaign, Candidate, CompanyPage, Team, VideoPost, Workspace, WorkspaceJobs } from './screens/workspace/Workspace';
-import { LiveApplicants, LiveWorkspaceJobs } from './screens/workspace/LiveWorkspace';
+import { LiveApplicants, LiveCandidate, LiveWorkspaceJobs } from './screens/workspace/LiveWorkspace';
 // Dev server only (see vite.config.ts): the prototype tools page is not bundled in builds.
 const DevPage = __PROTOTYPE__ ? lazy(() => import('./dev/DevPanel').then((m) => ({ default: m.DevPage }))) : null;
 
@@ -116,7 +116,7 @@ export function AppRoutes() {
       <Route path="/workspace" element={a(<Workspace />)} />
       <Route path="/workspace/jobs" element={a(LIVE ? <LiveWorkspaceJobs /> : <WorkspaceJobs />)} />
       <Route path="/workspace/jobs/:jobId" element={a(LIVE ? <LiveApplicants /> : <Applicants />)} />
-      <Route path="/workspace/applicant/:appId" element={a(<Candidate />)} />
+      <Route path="/workspace/applicant/:appId" element={a(LIVE ? <LiveCandidate /> : <Candidate />)} />
       <Route path="/workspace/team" element={a(<Team />)} />
       <Route path="/workspace/campaign" element={a(<Campaign />)} />
       <Route path="/company/:id" element={a(<CompanyPage />)} />
