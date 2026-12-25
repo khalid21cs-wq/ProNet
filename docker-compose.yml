@@ -1,0 +1,27 @@
+# Local development database (Supabase is only used by deployed environments).
+# Start: npm run db:up    Stop: npm run db:down    Data is kept in the "pronet-db" Docker volume.
+#
+# Postgres 17 with an ICU en-US locale, the same as the Supabase projects (DECISIONS #101),
+# so Arabic search behaves the same locally.
+# Port 55432 (not 5432) avoids clashing with a Postgres installed on the machine.
+# Listens on 127.0.0.1 only; the password is a local-only placeholder, not a secret.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: pronet
+      POSTGRES_PASSWORD: pronet_local_only
+      POSTGRES_DB: pronet
+      POSTGRES_INITDB_ARGS: "--locale-provider=icu --icu-locale=en-US --locale=en_US.UTF-8"
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - pronet-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pronet -d pronet"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pronet-db:

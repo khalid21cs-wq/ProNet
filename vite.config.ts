@@ -13,5 +13,7 @@ export default defineConfig(({ mode, command }) => ({
     // In every build this is the literal `false`, so their code is left out of the bundle entirely.
     __PROTOTYPE__: JSON.stringify(command === 'serve'),
   },
+  // The API runs separately in development (npm run dev:api); same-origin /api like on Vercel.
+  server: { proxy: { '/api': 'http://127.0.0.1:3001' } },
   build: mode === 'single' ? { outDir: 'dist-single', assetsInlineLimit: 100000000 } : { outDir: 'dist' },
 }));

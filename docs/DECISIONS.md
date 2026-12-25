@@ -184,7 +184,7 @@ Full plan: [BACKEND_PLAN.md](BACKEND_PLAN.md).
 | # | Decision | Reason |
 |---|---|---|
 | 72 | Build by sprint-plan story, in the batch order of STORY_STATUS.md; this replaces build order B0–B10 | Each story is a whole, testable slice a user can check |
-| 73 | Hosting for this phase: Vercel Pro (frontend + API as Vercel functions) + Supabase (Postgres + Storage only). Both in the same region. **Chosen (12 Dec 2026): Supabase `ap-southeast-2` (Sydney); Vercel functions in `syd1` (Sydney).** The original preference was Gulf, then Mumbai. Two Supabase projects: **pronet-test** for the main deployment, **pronet-preview** shared by preview deployments (reset + seed allowed there only) | Fast to set up and cheap at test scale; same region keeps latency low; previews can never damage test data |
+| 73 | Hosting for this phase: Vercel Pro (frontend + API as Vercel functions) + Supabase (Postgres + Storage only). Both in the same region. ⚠️ **Region to confirm** (19 Dec 2026): the first Sydney project was deleted; Vercel functions go in the same region as the two projects below. Two Supabase projects: **pronet-test** for the main deployment, **pronet-preview** shared by preview deployments (reset + seed allowed there only) | Fast to set up and cheap at test scale; same region keeps latency low; previews can never damage test data |
 | 74 | tRPC and REST handlers are framework-agnostic: one Vercel entry (fetch adapter at `/api/trpc/*`) and one Fastify entry (local + a later move to ODP) | We can leave Vercel without rewriting the API |
 | 75 | Prisma uses a pooled `DATABASE_URL` + `DIRECT_URL`. Migrations never run in the Vercel build. In CI, the migration job: runs on `main` only; sits behind a GitHub Environment with manual approval; connects through the **session pooler** (GitHub runners have no IPv6, so the direct host is unreachable). PR migrations never touch pronet-test | A bad preview build can never change the test database |
 | 76 | Supabase is only Postgres + Storage: no Supabase Auth, no `supabase-js`, no Supabase keys in the frontend. RLS is enabled with no policies on every table, and the Data API is turned off. The Prisma role owns the tables or has BYPASSRLS. A test proves that Prisma can read and write, and that a non-owner role without BYPASSRLS gets nothing | Supabase's auto-generated REST API then exposes nothing, while our own server keeps working |
@@ -205,7 +205,7 @@ Full plan: [BACKEND_PLAN.md](BACKEND_PLAN.md).
 |---|---|---|
 | 87 | FND-05: the brand guide wins: 44px buttons and 15px body (the sprint plan said 50px and 16px) | The brand guide is the newer design authority, and the tokens already follow it |
 | 88 | FND-02: keep the Vite + React SPA; no move to Next.js | The prototype works, and server rendering isn't needed until a public DOCV page (#90) |
-| 89 | ONB-09: the seed domains `squ.edu.om`, `gutech.edu.om`, `utas.edu.om`, `du.edu.om` and `unizwa.edu.om` are **placeholders**, and subdomains are accepted (e.g. `student.squ.edu.om`). ⚠️ The product owner confirms the real list before ONB-09 is Done | Students often have faculty subdomains; the real beta universities aren't final |
+| 89 | ONB-09: the seed domains `squ.edu.om`, `gutech.edu.om`, `utas.edu.om`, `du.edu.om` and `unizwa.edu.om` are **placeholders**, and subdomains are accepted (e.g. `student.squ.edu.om`). For the test phase the placeholders stay, and ONB-09 can be marked "Done – integration pending (real domain list)" (19 Dec 2026) | Students often have faculty subdomains; the real beta universities aren't final |
 | 90 | DOCV-10 (public DOCV link) waits until launch; status "Decision – deferred to launch" | It conflicts with the access gate and noindex of the test phase (#77) |
 | 91 | NET-04 Networking Strength, **v1 provisional** ⚠️ (must be approved before NET-04 is Done): `strength = min(100, round(connections × 3 + usedCircles × 5 + min(vouches, 40) × 0.5))`. `connections` = number of my connections. `usedCircles` = number of distinct circles among my connections. `vouches` = total vouches on my skills. The weights (3, 5, 0.5) and the vouch cap (40) are config values, not hard-coded | This is the formula the prototype uses today (`Network.tsx`); config lets it be tuned without a release |
 | 92 | DOCV-08 profile-strength meter moves from Backlog into batch 4. ⚠️ Formula to approve: 7 equal parts. The parts are header (headline + city + specialisation), About, photo, ≥1 experience or project, ≥3 skills, education and pitch. `pct = round(done / 7 × 100)` | The meter already exists, and onboarding (ONB-08) and the match score (5 %) both use it |
@@ -218,14 +218,16 @@ Full plan: [BACKEND_PLAN.md](BACKEND_PLAN.md).
 | 99 | HIRE-08 interview slots are built on the application now. The recruiter offers slots from candidate review, the candidate picks one in the tracker, both are notified, and the status moves to Interview. Model change: `InterviewSlotOffer` belongs to an application (`applicationId`), and `messageId` becomes optional. HIRE-08 moves from Deferred into batch 9 | Scheduling interviews is core to hiring, and doesn't need chat |
 | 100 | FND-07: when offline, write actions are disabled with a clear message; there is no queue of offline actions | Queued writes would conflict with limits and server rules |
 | 101 | Any Postgres ≥ 15 is accepted. A SQL locale check on the real database decides the Arabic search path: `pn_normalize` + trigram if `pg_trgm` produces Arabic trigrams, otherwise the fallback in BACKEND_PLAN section 6. **Result (12 Dec 2026):** Postgres 17, ICU provider, locale `en-US`, collate/ctype `en_US.UTF-8`; `show_trgm` returns Arabic trigrams, so search uses `pn_normalize` + trigram GIN indexes and the fallback is not needed | Supabase controls the version and locale, so we test instead of assuming |
+| 102 | CI's `npm audit` fails only on **production** dependencies (`npm audit --omit=dev --audit-level=high`). Known findings that can't be fixed yet are recorded as exceptions with an expiry date in `docs/AUDIT_EXCEPTIONS.md`, starting with react-router 6 (FND-01) | Dev tools never ship to users; production findings still block merges |
 
 Commit format and squash merges are in #84; the regions and the two Supabase projects are in #73; the Outbox visibility is in #78.
 
 ## Still open
 
 - Legal confirmation of the retention rules (#56).
-- ⚠️ The real beta universities and their email domains (#89), needed before ONB-09 is Done.
-- ⚠️ Approval of the Networking Strength formula (#91) and the profile-strength formula (#92).
+- The real beta universities and their email domains (#89), needed before launch.
+- ⚠️ The Supabase region of pronet-test and pronet-preview (#73).
+- ⚠️ Approval of the Networking Strength (#91) and profile-strength (#92) formulas, before batch 4.
 - Course partners and confirmation of completion by providers (#96).
 - What "Amplify" would do.
 - Public DOCV page: decided for launch (#90).

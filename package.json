@@ -3,29 +3,42 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "workspaces": [
+    "server"
+  ],
   "scripts": {
     "dev": "vite",
+    "dev:api": "npm run dev -w @pronet/server",
     "tokens": "node scripts/build-tokens.mjs",
     "tokens:check": "node scripts/build-tokens.mjs --check",
     "build": "npm run tokens:check && tsc -b && vite build",
     "build:single": "npm run tokens:check && tsc -b && vite build --mode single",
     "preview": "vite preview",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b && npm run typecheck -w @pronet/server",
+    "test": "npm test -w @pronet/server",
+    "db:up": "docker compose up -d --wait db",
+    "db:down": "docker compose down",
+    "db:migrate": "npm run db:migrate -w @pronet/server",
+    "db:deploy": "npm run db:deploy -w @pronet/server",
+    "db:seed": "npm run db:seed -w @pronet/server",
+    "db:reset": "npm run db:reset -w @pronet/server"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans": "^5.3.0",
     "@fontsource/ibm-plex-sans-arabic": "^5.1.0",
+    "@trpc/client": "^11.36.14",
     "lucide-react": "^0.460.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.28.0"
+    "react-router-dom": "^6.28.0",
+    "superjson": "^2.2.7"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
     "postcss-custom-media": "^11.0.6",
-    "typescript": "~5.6.3",
+    "typescript": "~5.9.3",
     "vite": "^5.4.11",
     "vite-plugin-singlefile": "^2.0.3"
   }

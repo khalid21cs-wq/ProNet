@@ -46,7 +46,7 @@ These override the Word document:
 | FND-05 | "50px full-width primary button, 16px body" → **brand guide: 44px buttons, 15px body** | #87 |
 | FND-07 | "Offline banner with queued actions" → offline banner; **writes are disabled with a clear message**, no queue | #100 |
 | FND-10 | "Desktop shows a centred column" → responsive layouts for phone, tablet and laptop (responsive steps 3–5 + per-screen layouts) | #83 |
-| ONB-09 | Domain allowlist = placeholder list `squ.edu.om`, `gutech.edu.om`, `utas.edu.om`, `du.edu.om`, `unizwa.edu.om`, **subdomains accepted**. ⚠️ The real list must be confirmed before Done | #89 |
+| ONB-09 | Domain allowlist = placeholder list `squ.edu.om`, `gutech.edu.om`, `utas.edu.om`, `du.edu.om`, `unizwa.edu.om`, **subdomains accepted**. Test phase: placeholders stay; final status "Done – integration pending (real domain list)" | #89 |
 | DOCV-08 | Moved from Backlog into batch 4 (the meter already exists). ⚠️ Formula to be approved | #92 |
 | DOCV-10 | Deferred to launch (conflicts with the access gate and noindex in this phase) | #90 |
 | NET-04 | Networking Strength = v1 provisional formula with configurable weights. ⚠️ To be approved | #91 |
@@ -100,8 +100,8 @@ One story = one branch (`feat/<ID>-<slug>`) = one squash-merged PR. Before a dom
 
 | ID | Story | Category | Status | Batch | Depends on | Blocked by | Screens | Notes |
 |---|---|---|---|---|---|---|---|---|
-| FND-01 | Protected repo, CI, preview deploys | READY | To do | 0 | FND-02 | GitHub remote + Vercel project | — | Protection: PR + CI green, **no required review** until Akram reviews (#84). CI: lint, typecheck, tests, npm audit. Migration job on main only, behind a GitHub Environment with manual approval, using the session pooler (#75) |
-| FND-02 | Base stack wired | READY | To do | 0 | — | — | — | Vite + React (#88). tRPC + Zod; Vercel fetch entry + Fastify entry; zod env; `APP_MODE`; adapter skeleton; auth middleware stub |
+| FND-01 | Protected repo, CI, preview deploys | READY | To do | 0 | FND-02 | GitHub remote + Vercel project | — | Protection: PR + CI green, **no required review** until Akram reviews (#84). CI: lint, typecheck, tests, `npm audit --omit=dev` with recorded exceptions (#102). Migration job on main only, behind a GitHub Environment with manual approval, using the session pooler (#75) |
+| FND-02 | Base stack wired | READY | In review | 0 | — | — | — | Vite + React (#88). tRPC + Zod; Vercel fetch entry + Fastify entry; zod env; `APP_MODE`; adapter skeleton; auth middleware stub |
 | FND-03 | v1 data model + seed | READY | To do | 0 | FND-02 | Supabase projects | — | Core tables + **RLS on every table**; Prisma role owns tables or has BYPASSRLS, **with a test** that a non-owner role gets nothing (#76). Re-runnable `db:reset` / `db:seed`, test-data framework (#82) |
 | FND-04 | Same top bar + tabs everywhere | READY | To do | 1 | — | — | HM-01, RW-01 | Responsive step 3: bottom tabs / rail / white sidebar; 5 tabs, 4 for recruiters |
 | FND-05 | Design tokens + base components | READY | To do | 1 | — | — | All | Acceptance criteria updated: 44px buttons, 15px body (#87). Tokens already wired (step 1) |
@@ -124,7 +124,7 @@ One story = one branch (`feat/<ID>-<slug>`) = one squash-merged PR. Before a dom
 | ONB-06 | Live password checklist | READY | To do | 2 | ONB-05 | — | ON-07 | argon2id; passwords actually stored (fixes bug 13) |
 | ONB-07 | Two quick questions | READY | To do | 2 | ONB-06 | — | ON-08 | — |
 | ONB-08 | Congratulations + next step | READY | To do | 2 | ONB-07 | — | ON-09 | Uses the profile-strength meter (DOCV-08, #92) |
-| ONB-09 | Verify university email | PLACEHOLDER | To do | 4 | ONB-08, DOCV-01 | ⚠️ Real domain list (#89) | ON-09U1, 01-17 | Email code via the Outbox; subdomains accepted |
+| ONB-09 | Verify university email | PLACEHOLDER | To do | 4 | ONB-08, DOCV-01 | — | ON-09U1, 01-17 | Email code via the Outbox; subdomains accepted |
 | ONB-10 | Terms + community rules | READY | To do | 2 | — | — | ON-13 | New `TermsConsent` table (version + timestamp) |
 
 ### E2 · Sign in & account security
@@ -299,3 +299,5 @@ Per-screen layouts (old steps 6a–6h) are done inside the story that completes 
 | 12 Dec 2026 | Created from the sprint plan with the decisions of 12 Dec (#72–#101) |
 | 12 Dec 2026 | Supabase check: Postgres 17, ICU `en-US`, Arabic trigrams work; DISC-03 no longer blocked |
 | 12 Dec 2026 | Region: Supabase `ap-southeast-2` + Vercel `syd1` (Sydney) (#73) |
+| 19 Dec 2026 | Sydney project deleted; Supabase projects are `pronet-test` and `pronet-preview`, region to confirm. ONB-09 can end as "Done – integration pending (real domain list)". CI audit policy #102 |
+| 12 Dec 2026 | FND-02 in review: server workspace, tRPC (Vercel + Fastify entries), Zod env, Prisma 7 + Docker Postgres 17, Outbox adapters. TypeScript 5.6 → 5.9 (tRPC needs ≥ 5.7.2) |

@@ -21,7 +21,38 @@ npm run typecheck    # TypeScript strict
 node scripts/check-i18n.mjs   # every text key exists in English AND Arabic
 ```
 
-Requires Node 18+.
+Requires Node 22+ (the API uses Node's built-in `.env` loader).
+
+### API and database (local)
+
+The API (`server/`, tRPC + Prisma) runs separately from the Vite dev server, against a Postgres 17 in Docker.
+Supabase is only used by deployed environments. Plan: [`docs/BACKEND_PLAN.md`](docs/BACKEND_PLAN.md).
+
+One-time setup (Windows, PowerShell or Git Bash, from the project folder):
+
+```bash
+copy server\.env.example server\.env   # Git Bash: cp server/.env.example server/.env
+npm install          # also generates the Prisma client
+npm run db:up        # starts Postgres in Docker (Docker Desktop must be running), port 55432
+npm run db:migrate   # applies the migrations
+npm run db:seed      # test data (re-runnable)
+```
+
+Every day:
+
+```bash
+npm run db:up        # if Docker was restarted
+npm run dev:api      # API on http://127.0.0.1:3001
+npm run dev          # app on http://localhost:5173; /api is proxied to the API
+```
+
+| Command | What it does |
+|---|---|
+| `npm test` | Server tests (Vitest); database tests run when the Docker database is up |
+| `npm run typecheck` | Frontend and server |
+| `npm run db:reset` | Drops everything, re-applies migrations, seeds. Local database only unless explicitly allowed |
+| `npm run db:down` | Stops the database (data is kept in the `pronet-db` Docker volume) |
+| `curl http://127.0.0.1:3001/api/health` | `{"ok":true,"db":true,"appMode":"test"}` when everything is up |
 
 ### Demo logins (prototype only)
 

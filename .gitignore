@@ -74,3 +74,6 @@ $RECYCLE.BIN/
 
 # Compiled single-file preview build (regenerate with `npm run build:single`)
 preview/
+
+# Generated Prisma client (npm install / prisma generate recreates it)
+server/src/generated/
