@@ -9,6 +9,7 @@ dev server running and work the same on Windows, macOS and Linux.
 | `flows2.py` | Banned words, messaging, slots, report, scam job hidden, view-once rule, Bloom share, poll, notification link, invite, data states, RTL |
 | `flows3.py` | Poll posts, block + also report, language, data export, host tools, offline banner, recruiter home |
 | `sweep.py` | Opens every screen from the prototype panel, saves a screenshot of each and lists console errors |
+| `demo_journey.py` | **Real backend.** The demo journey (DEMO_SCRIPT.md): sign-in, jobs, apply, recruiter review + status move, the student's tracker. Needs the Docker DB, `npm run dev:api`, `npm run dev`, and `PRONET_DEMO_PASSWORD` (set with `npm run demo:passwords`). Run `npm run demo:reset` before and after. Example: `PRONET_FRAME= python tests/demo_journey.py --viewport 390x844 --lang ar` |
 
 Each check prints `PASS name` or `FAIL name`.
 

@@ -303,3 +303,4 @@ Per-screen layouts (old steps 6a–6h) are done inside the story that completes 
 | 12 Dec 2026 | FND-02 in review: server workspace, tRPC (Vercel + Fastify entries), Zod env, Prisma 7 + Docker Postgres 17, Outbox adapters. TypeScript 5.6 → 5.9 (tRPC needs ≥ 5.7.2) |
 | 25 Dec 2026 | FND-02 merged (PR #1). FND-03 done: 19 core models, CHECK rules + RLS on every table, re-runnable seed (60 users), 50 tests on a fresh database (#103–#106) |
 | 25 Dec 2026 | Demo (26 Dec) on Sydney, test data only (#108). noindex (#107). AUTH-01 Partial (demo slice): real sessions, sign-in screen on the API, demo passwords from an env var (#112, #113) |
+| 25 Dec 2026 | Demo slice merged: JOBS-01/02/03/04, HIRE-06/07, `demo:reset` (#114–#115). Whole journey checked in a browser at 390 / 768 / 1280 px in English and Arabic (22/22 each). Audit exceptions recorded (#116). DEMO_SCRIPT.md written |
