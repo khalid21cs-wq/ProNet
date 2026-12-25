@@ -20,6 +20,7 @@ function refuse(why: string): never {
 
 if (env.APP_MODE === 'production') refuse('APP_MODE=production.');
 
+if (!env.DIRECT_URL) refuse('DIRECT_URL is missing (see server/.env.example).');
 const url = new URL(env.DIRECT_URL);
 const local = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(url.hostname);
 if (!local) {

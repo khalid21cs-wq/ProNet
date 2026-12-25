@@ -77,3 +77,6 @@ preview/
 
 # Generated Prisma client (npm install / prisma generate recreates it)
 server/src/generated/
+
+# Vercel CLI (local link and build output)
+.vercel/

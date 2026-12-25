@@ -11,8 +11,9 @@ export const EnvSchema = z.object({
   APP_MODE: z.enum(['test', 'production']),
   /** Runtime connection. Supabase: the transaction pooler (port 6543). */
   DATABASE_URL: postgresUrl,
-  /** Migrations. Supabase: the session pooler (port 5432); GitHub runners and many networks have no IPv6. */
-  DIRECT_URL: postgresUrl,
+  /** CLI only (migrations, seed, db:reset). Supabase: the session pooler (port 5432); GitHub runners and
+   *  many networks have no IPv6. The running app never uses it, so Vercel doesn't get it. */
+  DIRECT_URL: postgresUrl.optional(),
   /** Fastify entry only (local / ODP). Vercel ignores it. */
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
   SMS_DRIVER: z.enum(driverNames('SMS_DRIVER')),
@@ -29,7 +30,9 @@ export class EnvError extends Error {
 }
 
 export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
-  const parsed = EnvSchema.safeParse(source);
+  // An empty value counts as missing (and an optional variable left empty is simply unset).
+  const cleaned = Object.fromEntries(Object.entries(source).filter(([, v]) => v !== undefined && v !== ''));
+  const parsed = EnvSchema.safeParse(cleaned);
   if (!parsed.success) {
     const problems = parsed.error.issues.map((i) => {
       const name = i.path.join('.') || '(root)';

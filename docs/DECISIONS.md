@@ -224,6 +224,10 @@ Full plan: [BACKEND_PLAN.md](BACKEND_PLAN.md).
 | 105 | Error responses never include stack traces, not even in development; unexpected errors are logged on the server | A test showed internal messages reaching the client when `NODE_ENV=development` |
 | 106 | `npm run test:fresh` runs the tests on a newly created local `pronet_test` database with all migrations; it refuses any non-local database | Tests don't depend on leftover dev data; this is what CI will run |
 | 107 | `noindex`: every page carries `<meta name="robots" content="noindex, nofollow">`, and the Vercel config adds an `X-Robots-Tag: noindex, nofollow` header to every response, API included. No `robots.txt` `Disallow`, because it would stop crawlers from reading the noindex | A link shared by mistake never lands in search results (#77) |
+| 108 | Demo hosting (25 Dec 2026): Supabase project **ProNet** (ref `uklaqmmajenzknlbzzfm`, Sydney `ap-southeast-2`) acts as pronet-test, and Vercel functions run in `syd1` (`vercel.json`). **Sydney is for the demo, with test data only**: before any real user, a new project is created in the region closest to Oman and the data is not moved. Node 24 (`engines`). The API is served from the frontend's own domain (`/api`) | Same region as the database keeps round trips short; real users' data must sit closer to Oman (#64) |
+| 109 | `DIRECT_URL` is only needed by the Prisma CLI (migrations, seed, `db:reset`), so the server's env treats it as optional and it is **not** set on Vercel. The Vercel build only runs `prisma generate`, which doesn't connect | The deployed app holds only the pooled runtime connection |
+| 110 | The Vercel CLI can't build on this Windows machine (symlink permission). The deployment build is checked locally by running `vercel build` inside a `node:24` Docker container on a copy of the repo, and then calling the built tRPC function against the local database | We verify the real bundle before the first deploy, without touching Vercel |
+| 111 | Supabase connections from node-postgres use `sslmode=no-verify` for the demo: encrypted, but the server certificate isn't checked against Supabase's CA. Prisma's migration tool uses `sslmode=require`. ⚠️ Before real users: ship Supabase's CA certificate and use `verify-full` | node-postgres treats `require` as `verify-full`, which fails on Supabase's own CA; bundling the CA is not worth the risk the day before the demo |
 
 Commit format and squash merges are in #84; the regions and the two Supabase projects are in #73; the Outbox visibility is in #78.
 
@@ -231,7 +235,8 @@ Commit format and squash merges are in #84; the regions and the two Supabase pro
 
 - Legal confirmation of the retention rules (#56).
 - The real beta universities and their email domains (#89), needed before launch.
-- ⚠️ The Supabase region of pronet-test and pronet-preview (#73).
+- The final region for real users, closer to Oman (#108); Sydney is demo-only.
+- Verified TLS to Supabase (`verify-full` with Supabase's CA) before real users (#111).
 - ⚠️ Approval of the Networking Strength (#91) and profile-strength (#92) formulas, before batch 4.
 - Course partners and confirmation of completion by providers (#96).
 - What "Amplify" would do.

@@ -21,9 +21,19 @@ describe('env validation (FND-02)', () => {
 
   it('names every missing variable', () => {
     const p = problems({ NODE_ENV: 'test' });
-    for (const name of ['APP_MODE', 'DATABASE_URL', 'DIRECT_URL', 'SMS_DRIVER', 'EMAIL_DRIVER']) {
+    for (const name of ['APP_MODE', 'DATABASE_URL', 'SMS_DRIVER', 'EMAIL_DRIVER']) {
       expect(p).toContain(`${name} is missing`);
     }
+  });
+
+  it('does not need DIRECT_URL at runtime (CLI only, left out of Vercel)', () => {
+    const { DIRECT_URL: _unused, ...withoutDirect } = validEnv;
+    expect(loadEnv(withoutDirect).DIRECT_URL).toBeUndefined();
+    expect(loadEnv({ ...validEnv, DIRECT_URL: '' }).DIRECT_URL).toBeUndefined();
+  });
+
+  it('still validates DIRECT_URL when it is set', () => {
+    expect(problems({ ...validEnv, DIRECT_URL: 'https://example.com' }).join()).toMatch(/^DIRECT_URL: /);
   });
 
   it('treats an empty value as missing', () => {
