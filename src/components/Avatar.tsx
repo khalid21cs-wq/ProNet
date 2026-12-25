@@ -92,7 +92,7 @@ export function Avatar({ user, size = 48, badge = true, ring, add, onBadge, hue 
   );
 }
 
-export function CompanyLogo({ company, size = 48, badge = true, ring }: { company?: Company; size?: number; badge?: boolean; ring?: BloomRing }) {
+export function CompanyLogo({ company, size = 48, badge = true, ring }: { company?: Pick<Company, 'name' | 'initials' | 'hue' | 'status'>; size?: number; badge?: boolean; ring?: BloomRing }) {
   if (!company) return null;
   const verified = company.status === 'approved';
   return (

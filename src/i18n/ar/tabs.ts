@@ -24,6 +24,8 @@ const tabs: Shape<typeof en> = {
       profile: { full: 'قوة الملف {n}%', half: 'قوة الملف {n}%', none: 'أكمل ملفك' },
     },
     aboutRole: 'عن الدور', closes: 'يغلق في {d}', reqSkills: 'المهارات المطلوبة', youVouched: 'لديك · مزكّاة', youUnvouched: 'لديك · غير مزكّاة', youMissing: 'غير متوفرة',
+    comingSoon: 'قريبًا', justNowUpdated: 'حُدّث الآن', updatedOn: 'حُدّث {t}', postedOn: 'نُشر {t}', postedJustNow: 'نُشر الآن', answerRequired: 'أجب عن الأسئلة المعلّمة بـ * للتقديم.', jobClosedNow: 'لم تعد هذه الوظيفة تستقبل طلبات.',
+    docvAttached: 'سيرتك (DOCV) مرفقة', noAppsYetLive: 'قدّم على وظيفة وتابع كل خطوة هنا.',
     screening: 'أسئلة الفرز', optional: 'اختياري', field: 'المجال', noPayRule: 'لا يسمح ProNet أبداً بوظائف تطلب مالاً من المتقدمين. أبلغ عنها إن حدث ذلك.',
     recruiterFor: 'مسؤول التوظيف لهذه الوظيفة', viewCompany: 'عرض صفحة الشركة', askTitle: 'مراسلة مسؤول التوظيف',
     askBody: 'يمكن لمسؤولي التوظيف مراسلة من قدّموا على وظائفهم. قدّم أولاً ليتمكن {name} من الرد عليك — أو أرسل طلب تواصل.',
