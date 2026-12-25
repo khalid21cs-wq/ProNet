@@ -228,7 +228,7 @@ One story = one branch (`feat/<ID>-<slug>`) = one squash-merged PR. Before a dom
 | HIRE-03 | Company page | READY | To do | 8 | VERIFY-04 | — | RW-04 | Customer reviews behind a flag |
 | HIRE-04 | Manage admins + roles | PLACEHOLDER | To do | 8 | HIRE-01 | — | RW-05 | Email invites via the Outbox; one owner per company |
 | HIRE-05 | Setup checklist | READY | To do | 8 | HIRE-01 | — | EMPTY-RW | — |
-| HIRE-06 | Applicants list with match % | READY | To do | 9 | JOBS-03, JOBS-05 | — | RW-06, EMPTY-AP | Same score as JOBS-05 (#93) |
+| HIRE-06 | Applicants list with match % | READY | Partial (demo slice) | 9 | JOBS-03, JOBS-05 | — | RW-06, EMPTY-AP | Same score as JOBS-05 (#93). **Built:** `workspace.jobs`, `workspace.applicants` (owner / recruiter of the job's company only; marketing, other companies and candidates get not_found), New tag from `seenByRecruiterAt`, filters. **Missing:** the match % column and "best match" sort (hidden until JOBS-05, #114), share-job / open-seat empty actions |
 | HIRE-07 | Review a candidate in one place | READY | To do | 9 | HIRE-06 | — | RW-07 | Status state machine + history (fixes bugs 9–10) |
 | HIRE-08 | Interview slots | READY | To do | 9 | HIRE-07, JOBS-04, NOTIF-02 | — | MS-03 (later), RW-07, OP-04 | Moved from Deferred. Slots on the application (#99) |
 | HIRE-09 | Vertical video posts | PLACEHOLDER | To do | Backlog | FEED-04 | — | RW-08 | Transcode placeholder |
