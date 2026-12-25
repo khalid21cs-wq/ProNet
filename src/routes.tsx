@@ -7,7 +7,7 @@ import * as On from './screens/onboarding/Onboarding';
 import { Compose, Home, Notifications, PostDetail } from './screens/home/Home';
 import { BloomViewer, CreateBloom } from './screens/blooms/Blooms';
 import { Applications, CourseDetail, EventDetail, JobDetail, Opportunities } from './screens/opportunities/Opportunities';
-import { LiveJobDetail, LiveOpportunities } from './screens/opportunities/LiveJobs';
+import { LiveApplications, LiveJobDetail, LiveOpportunities } from './screens/opportunities/LiveJobs';
 import { Explore, LiveViewer, SearchScreen } from './screens/explore/Explore';
 import { Invitations, Network, Suggested } from './screens/network/Network';
 import { ChatScreen, Inbox, NewMessage } from './screens/messages/Messages';
@@ -68,7 +68,7 @@ export function AppRoutes() {
       {/* With the backend on, the job screens use real data (DECISIONS #112) */}
       <Route path="/opportunities" element={a(LIVE ? <LiveOpportunities /> : <Opportunities />)} />
       <Route path="/job/:id" element={a(LIVE ? <LiveJobDetail /> : <JobDetail />)} />
-      <Route path="/applications" element={a(<Applications />)} />
+      <Route path="/applications" element={a(LIVE ? <LiveApplications /> : <Applications />)} />
       <Route path="/course/:id" element={a(<CourseDetail />)} />
       <Route path="/event/:id" element={a(<EventDetail />)} />
 

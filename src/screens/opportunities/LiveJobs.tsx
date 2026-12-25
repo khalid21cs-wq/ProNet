@@ -1,5 +1,5 @@
 // Opportunities on the real backend (DECISIONS #112): JOBS-01 list + tracker tiles, JOBS-02 job detail,
-// JOBS-03 apply; JOBS-04 tracker follows. Courses and events stay on the mock screens.
+// JOBS-03 apply, JOBS-04 applications tracker. Courses and events stay on the mock screens.
 // Match scores aren't computed on the server yet (JOBS-05), so no match % is shown here.
 import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -13,12 +13,13 @@ import type { AppStatus } from '@/types';
 import { CompanyLogo } from '@/components/Avatar';
 import { DataState } from '@/components/DataState';
 import { Header, Screen, TabScreen } from '@/components/Layout';
-import { StatusPill, payLabel } from '@/components/Opp';
+import { StatusPill, StatusSteps, payLabel } from '@/components/Opp';
 import { Button, Chip, Chips, Notice, Switch, TextField } from '@/components/ui';
 import { Sheet } from '@/components/Overlays';
 
 type Card = Outputs['job']['list'][number];
 type Detail = Outputs['job']['get'];
+type MyApp = Outputs['job']['myApplications'][number];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const pay = (j: { payMin: number | null; payMax: number | null; unpaid: boolean }) => ({ payMin: j.payMin ?? undefined, payMax: j.payMax ?? undefined, unpaid: j.unpaid });
@@ -181,6 +182,7 @@ function SkillTags({ skills }: { skills: { slug: string; name: string; nameAr: s
 
 function LiveApplySheet({ job, onClose, onApplied }: { job: Detail; onClose: () => void; onApplied: () => void }) {
   const { t } = useT();
+  const nav = useNavigate();
   const me = useStore((s) => s.me);
   const includePhonePref = useStore((s) => s.prefs.includePhoneOnPdf);
   const [phone, setPhone] = useState(includePhonePref);
@@ -202,6 +204,7 @@ function LiveApplySheet({ job, onClose, onApplied }: { job: Detail; onClose: () 
       toast('toast.applicationSent');
       onApplied();
       onClose();
+      nav('/applications?f=all');
     } catch (e) {
       const code = errorCode(e);
       if (code === 'job.alreadyApplied') { onApplied(); onClose(); return; }
@@ -233,5 +236,47 @@ function LiveApplySheet({ job, onClose, onApplied }: { job: Detail; onClose: () 
         <p className="xs muted" style={{ margin: 0 }}>{t('opp.oneApp')}</p>
       </div>
     </Sheet>
+  );
+}
+
+/* ---------------- OP-04 · Applications tracker (JOBS-04) ---------------- */
+const FILTERS: (AppStatus | 'all')[] = ['all', 'applied', 'in_review', 'shortlisted', 'interview', 'accepted', 'hired', 'not_selected', 'withdrawn'];
+
+/** The last step on the main path before leaving it, for the progress bar of not selected / withdrawn. */
+function lastFlowStep(a: MyApp): AppStatus {
+  const flow = a.events.map((e) => e.toStatus).filter((s) => s !== 'not_selected' && s !== 'withdrawn');
+  return flow.at(-1) ?? 'applied';
+}
+
+export function LiveApplications() {
+  const { t, dayTime } = useT();
+  const since = useSince();
+  const nav = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const f = (params.get('f') ?? 'all') as AppStatus | 'all';
+  const q = useQuery('my-applications', () => api.job.myApplications.query());
+  const apps = q.data ?? [];
+  const count = (k: AppStatus | 'all') => (k === 'all' ? apps.length : apps.filter((a) => a.status === k).length);
+  const list = FILTERS.includes(f) && f !== 'all' ? apps.filter((a) => a.status === f) : apps;
+  return (
+    <Screen header={<Header back title={t('opp.myApps')} fallback="/opportunities" />}>
+      <Chips>{FILTERS.map((k) => <Chip key={k} on={f === k} onClick={() => setParams({ f: k })} count={q.status === 'ready' ? count(k) : undefined}>{k === 'all' ? t('status.all') : t(`status.${k}`)}</Chip>)}</Chips>
+      <DataState q={q} skeleton="cards" empty={list.length === 0} emptyIcon={<Briefcase />} emptyTitle={t('opp.noApps')} emptyBody={t('opp.noAppsYetLive')}
+        emptyAction={<Button size="md" onClick={() => nav('/opportunities')}>{t('opp.browse')}</Button>}>
+        <div className="pad stack">
+          {list.map((a) => (
+            <div key={a.id} className="card stack-sm">
+              <button type="button" className="row" style={{ textAlign: 'start' }} onClick={() => nav(`/job/${a.job.id}`)}>
+                <CompanyLogo company={a.job.company} size={52} />
+                <div className="grow"><div className="bold">{a.job.title}</div>
+                  <div className="small muted">{a.job.company.name} · {a.status === 'interview' && a.interviewAt ? t('opp.interviewAt', { t: dayTime(a.interviewAt.toISOString()) }) : since('updated', a.lastStatusAt)}</div></div>
+              </button>
+              <StatusPill status={a.status} />
+              <StatusSteps status={a.status} history={lastFlowStep(a)} />
+            </div>
+          ))}
+        </div>
+      </DataState>
+    </Screen>
   );
 }
