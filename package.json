@@ -16,6 +16,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b && npm run typecheck -w @pronet/server",
     "test": "npm test -w @pronet/server",
+    "test:fresh": "npm run test:fresh -w @pronet/server",
     "db:up": "docker compose up -d --wait db",
     "db:down": "docker compose down",
     "db:migrate": "npm run db:migrate -w @pronet/server",

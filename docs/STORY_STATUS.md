@@ -101,8 +101,8 @@ One story = one branch (`feat/<ID>-<slug>`) = one squash-merged PR. Before a dom
 | ID | Story | Category | Status | Batch | Depends on | Blocked by | Screens | Notes |
 |---|---|---|---|---|---|---|---|---|
 | FND-01 | Protected repo, CI, preview deploys | READY | To do | 0 | FND-02 | GitHub remote + Vercel project | — | Protection: PR + CI green, **no required review** until Akram reviews (#84). CI: lint, typecheck, tests, `npm audit --omit=dev` with recorded exceptions (#102). Migration job on main only, behind a GitHub Environment with manual approval, using the session pooler (#75) |
-| FND-02 | Base stack wired | READY | In review | 0 | — | — | — | Vite + React (#88). tRPC + Zod; Vercel fetch entry + Fastify entry; zod env; `APP_MODE`; adapter skeleton; auth middleware stub |
-| FND-03 | v1 data model + seed | READY | To do | 0 | FND-02 | Supabase projects | — | Core tables + **RLS on every table**; Prisma role owns tables or has BYPASSRLS, **with a test** that a non-owner role gets nothing (#76). Re-runnable `db:reset` / `db:seed`, test-data framework (#82) |
+| FND-02 | Base stack wired | READY | Done | 0 | — | — | — | Vite + React (#88). tRPC + Zod; Vercel fetch entry + Fastify entry; zod env; `APP_MODE`; adapter skeleton; auth middleware stub |
+| FND-03 | v1 data model + seed | READY | Done | 0 | FND-02 | Supabase projects | — | Core tables + **RLS on every table**; Prisma role owns tables or has BYPASSRLS, **with a test** that a non-owner role gets nothing (#76). Re-runnable `db:reset` / `db:seed`, test-data framework (#82) |
 | FND-04 | Same top bar + tabs everywhere | READY | To do | 1 | — | — | HM-01, RW-01 | Responsive step 3: bottom tabs / rail / white sidebar; 5 tabs, 4 for recruiters |
 | FND-05 | Design tokens + base components | READY | To do | 1 | — | — | All | Acceptance criteria updated: 44px buttons, 15px body (#87). Tokens already wired (step 1) |
 | FND-06 | RTL-ready from day one | READY | To do | 1 | — | — | 13-01 | Mostly in place; the 18 hand-typed arrows are fixed in UI-05 |
@@ -301,3 +301,4 @@ Per-screen layouts (old steps 6a–6h) are done inside the story that completes 
 | 12 Dec 2026 | Region: Supabase `ap-southeast-2` + Vercel `syd1` (Sydney) (#73) |
 | 19 Dec 2026 | Sydney project deleted; Supabase projects are `pronet-test` and `pronet-preview`, region to confirm. ONB-09 can end as "Done – integration pending (real domain list)". CI audit policy #102 |
 | 12 Dec 2026 | FND-02 in review: server workspace, tRPC (Vercel + Fastify entries), Zod env, Prisma 7 + Docker Postgres 17, Outbox adapters. TypeScript 5.6 → 5.9 (tRPC needs ≥ 5.7.2) |
+| 25 Dec 2026 | FND-02 merged (PR #1). FND-03 done: 19 core models, CHECK rules + RLS on every table, re-runnable seed (60 users), 50 tests on a fresh database (#103–#106) |
