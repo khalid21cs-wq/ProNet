@@ -6,6 +6,14 @@ Never paste a password into a chat, a commit or a file other than the places nam
 
 > ⚠️ The GitHub repo `khalid21cs-wq/ProNet` is **public**. Our plan assumed private. Nothing secret is committed, but anyone can read the code and the seed data. You can change it in GitHub → Settings → General → Danger Zone → Change visibility. I did not change it.
 
+## Your steps, in order
+
+1. Supabase: run the setup SQL, turn off the Data API, run migrations + seed, check RLS (section 1). About 15 minutes.
+2. Vercel: import the repo, add 4 environment variables, deploy, check `syd1`, turn on Deployment Protection (section 2). About 15 minutes.
+3. Set the demo password on the three accounts (section 3). About 5 minutes.
+4. Rehearse with `docs/DEMO_SCRIPT.md`, then `npm run demo:reset` (section 4).
+5. Optional: make the GitHub repo private (see the warning above).
+
 ## 1. Supabase: prepare the database (project "ProNet", ref `uklaqmmajenzknlbzzfm`, Sydney)
 
 This project acts as **pronet-test** for the demo (DECISIONS #108). It holds test data only.
@@ -43,7 +51,7 @@ This project acts as **pronet-test** for the demo (DECISIONS #108). It holds tes
 
    - Variables set in the window win over `server/.env`.
    - The seed prints `Seeding <host>...` first. **Check that it says `pooler.supabase.com`.** If it says `127.0.0.1`, stop (Ctrl+C).
-   - Expected: "All migrations have been successfully applied" and "Seed: 1218 rows inserted" (the count grows as the demo stories add rows).
+   - Expected: "All migrations have been successfully applied" and "Seed: 1230 rows inserted" (about that; it includes the backup student shatha.balushi).
    - Re-running is safe: it only inserts missing rows.
 6. Check the security setup:
    - SQL Editor → paste `server/prisma/sql/supabase-verify.sql` → Run.
