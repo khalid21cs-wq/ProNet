@@ -1,18 +1,8 @@
-// Test-data seed (DECISIONS #82). Re-runnable: every step must be safe to run twice.
-// Run: npm run db:seed   (or npm run db:reset to rebuild the database and seed it)
-//
-// FND-03 adds the test-data framework and the first personas; each story adds the data
-// its acceptance criteria need.
-import { getDb, type Db } from '../src/db.js';
+// Seeds test data (DECISIONS #82). Run: npm run db:seed   (npm run db:reset rebuilds and seeds)
+// Re-runnable: only missing rows are inserted. Never runs when APP_MODE=production.
+import { getDb } from '../src/db.js';
 import { loadDotEnvFile, loadEnv } from '../src/env.js';
-
-export interface SeedStep {
-  name: string;
-  /** Returns the number of rows created or updated. */
-  run: (db: Db) => Promise<number>;
-}
-
-const steps: SeedStep[] = [];
+import { seed } from './seed/index.js';
 
 loadDotEnvFile('.env');
 const env = loadEnv();
@@ -23,11 +13,10 @@ if (env.APP_MODE === 'production') {
 
 const db = getDb(env.DATABASE_URL);
 try {
-  if (!steps.length) console.log('Seed: no steps yet (FND-03 adds the test data).');
-  for (const step of steps) {
-    const n = await step.run(db);
-    console.log(`Seed: ${step.name}: ${n}`);
-  }
+  const counts = await seed(db);
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  for (const [table, n] of Object.entries(counts)) console.log(`  ${table.padEnd(24)} ${n}`);
+  console.log(total ? `Seed: ${total} rows inserted.` : 'Seed: nothing to insert (already seeded).');
 } finally {
   await db.$disconnect();
 }

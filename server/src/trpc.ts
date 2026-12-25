@@ -41,8 +41,9 @@ function fieldIssues(cause: unknown): Record<string, string[]> | undefined {
 
 const t = initTRPC.context<Context>().create({
   transformer: superjson,
-  // Stack traces in error responses: local development only, never on Vercel (which sets VERCEL=1).
-  isDev: process.env.NODE_ENV === 'development' && !process.env.VERCEL,
+  // Never send stack traces to the client, not even in development: they carry internal messages.
+  // Unexpected errors are logged on the server instead (logUnexpected).
+  isDev: false,
   errorFormatter({ shape, error }) {
     const appCode: AppErrorCode = error.cause instanceof AppError ? error.cause.code : (DEFAULT_APP_CODE[error.code] ?? 'internal');
     return {

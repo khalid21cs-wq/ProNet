@@ -219,6 +219,10 @@ Full plan: [BACKEND_PLAN.md](BACKEND_PLAN.md).
 | 100 | FND-07: when offline, write actions are disabled with a clear message; there is no queue of offline actions | Queued writes would conflict with limits and server rules |
 | 101 | Any Postgres ≥ 15 is accepted. A SQL locale check on the real database decides the Arabic search path: `pn_normalize` + trigram if `pg_trgm` produces Arabic trigrams, otherwise the fallback in BACKEND_PLAN section 6. **Result (12 Dec 2026):** Postgres 17, ICU provider, locale `en-US`, collate/ctype `en_US.UTF-8`; `show_trgm` returns Arabic trigrams, so search uses `pn_normalize` + trigram GIN indexes and the fallback is not needed | Supabase controls the version and locale, so we test instead of assuming |
 | 102 | CI's `npm audit` fails only on **production** dependencies (`npm audit --omit=dev --audit-level=high`). Known findings that can't be fixed yet are recorded as exceptions with an expiry date in `docs/AUDIT_EXCEPTIONS.md`, starting with react-router 6 (FND-01) | Dev tools never ship to users; production findings still block merges |
+| 103 | Seeded companies use made-up `.test` email domains and websites; the frontend mock still lists real companies' domains (`omantel.om`, `ooredoo.om`…) and must be changed before anything is shown outside the team | The names are fictional, but the domains belong to real companies |
+| 104 | Seed ids are version-5 UUIDs derived from the mock ids (`seedId('user', 'u_khalsa')`), and the seed only inserts missing rows | Re-running never duplicates or overwrites, and mock and database stay in step |
+| 105 | Error responses never include stack traces, not even in development; unexpected errors are logged on the server | A test showed internal messages reaching the client when `NODE_ENV=development` |
+| 106 | `npm run test:fresh` runs the tests on a newly created local `pronet_test` database with all migrations; it refuses any non-local database | Tests don't depend on leftover dev data; this is what CI will run |
 
 Commit format and squash merges are in #84; the regions and the two Supabase projects are in #73; the Outbox visibility is in #78.
 
