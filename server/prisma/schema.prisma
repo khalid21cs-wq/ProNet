@@ -44,3 +44,545 @@ model OutboxMessage {
   @@index([to, createdAt(sort: Desc)])
   @@index([createdAt(sort: Desc)])
 }
+
+// ───────────────────────────── FND-03 · v1 core data model ─────────────────────────────
+// Users, profiles, CV sections, skills, follows, connections, circles, posts, companies,
+// jobs, applications. Later stories add their own tables (media, vouches, likes, Blooms,
+// notifications, …) and columns (search text, asset ids).
+// CHECK constraints and partial unique indexes: migration 20261219*_core_model.
+
+enum WhoYouAre {
+  university_student
+  fresh_graduate
+  job_seeker
+  employee
+  retired
+}
+
+enum Goal {
+  jobs
+  connections
+  courses
+  happening
+  share
+  products
+}
+
+enum Lang {
+  en
+  ar
+}
+
+enum AccountStatus {
+  active
+  suspended
+  banned
+  deleting
+  deleted
+}
+
+enum WorkStatus {
+  open
+  hiring
+  not_looking
+}
+
+enum BannerKind {
+  image
+  gif
+  video
+}
+
+/// The 13 DOCV sections. `about` and `skills` are not list sections (no DocvItem rows).
+enum DocvSection {
+  news
+  about
+  spotlight
+  experience
+  education
+  licenses
+  projects
+  skills
+  courses
+  volunteering
+  honors
+  languages
+  recommendations
+}
+
+enum SkillSource {
+  manual
+  experience
+  course
+}
+
+enum Relationship {
+  professor
+  classmate
+  colleague
+  mentor
+  client
+  other
+}
+
+enum RequestStatus {
+  pending
+  accepted
+  ignored
+  withdrawn
+  blocked
+}
+
+enum PostFormat {
+  pronode
+  long
+  video
+}
+
+enum PostVisibility {
+  anyone
+  connections
+}
+
+enum CompanyStatus {
+  draft
+  pending
+  approved
+  rejected
+}
+
+enum TeamRole {
+  owner
+  recruiter
+  marketing
+}
+
+enum JoinedVia {
+  created_company
+  work_email
+  access_code
+  invite
+}
+
+enum JobType {
+  gig
+  internship
+  part_time
+  full_time
+  freelance
+}
+
+enum WorkMode {
+  onsite
+  hybrid
+  remote
+}
+
+enum JobStatus {
+  draft
+  open
+  closed
+}
+
+enum AppStatus {
+  applied
+  in_review
+  shortlisted
+  interview
+  accepted
+  hired
+  not_selected
+  withdrawn
+}
+
+model User {
+  id                String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// E.164 Omani mobile, e.g. +96891234567
+  phone             String?       @unique
+  email             String?       @unique @db.Citext
+  username          String        @unique @db.Citext
+  /// argon2id. Null until the account has a password (set by sign-up, ONB-06)
+  passwordHash      String?
+  passwordChangedAt DateTime?     @db.Timestamptz(3)
+  firstName         String
+  lastName          String
+  /// Other spelling (e.g. Arabic script), used only for search
+  nameAlt           String?
+  /// Only the year and the time of the 18+ check are kept, never the full date (#45)
+  birthYear         Int
+  ageVerifiedAt     DateTime      @db.Timestamptz(3)
+  whoYouAre         WhoYouAre
+  goals             Goal[]
+  lang              Lang          @default(en)
+  accountStatus     AccountStatus @default(active)
+  nameLockedAt      DateTime?     @db.Timestamptz(3)
+  lockedUntil       DateTime?     @db.Timestamptz(3)
+  deletedAt         DateTime?     @db.Timestamptz(3)
+  purgeAfter        DateTime?     @db.Timestamptz(3)
+  createdAt         DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime      @default(now()) @updatedAt @db.Timestamptz(3)
+
+  profile           Profile?
+  docvItems         DocvItem[]
+  skills            UserSkill[]
+  circles           Circle[]
+  following         Follow[]                 @relation("follower")
+  followers         Follow[]                 @relation("followeeUser")
+  requestsSent      ConnectionRequest[]      @relation("requestFrom")
+  requestsReceived  ConnectionRequest[]      @relation("requestTo")
+  connections       Connection[]             @relation("connectionOwner")
+  connectedTo       Connection[]             @relation("connectionOther")
+  posts             Post[]                   @relation("postAuthorUser")
+  postsPosted       Post[]                   @relation("postPostedBy")
+  membership        CompanyMember?
+  jobsCreated       Job[]
+  applications      Application[]
+  statusEventsActed ApplicationStatusEvent[]
+}
+
+model Profile {
+  userId            String        @id @db.Uuid
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  headline          String        @default("")
+  signature         String?
+  specialisation    String        @default("")
+  workStatus        WorkStatus    @default(open)
+  city              String        @default("")
+  field             String        @default("")
+  major             String?
+  /// Self-declared. The verified university comes from UniversityVerification (ONB-09)
+  university        String?
+  gradYear          Int?
+  availabilityHours Int           @default(0)
+  availabilityDays  String[]      @default([])
+  /// "YYYY-MM"
+  availableFrom     String?
+  about             String        @default("")
+  sectionOrder      DocvSection[] @default([])
+  bannerKind        BannerKind    @default(image)
+  /// Avatar placeholder tint, 0–359
+  hue               Int           @default(190)
+  createdAt         DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime      @default(now()) @updatedAt @db.Timestamptz(3)
+}
+
+/// One item in a DOCV list section. `data` is checked per section by Zod (DOCV-03).
+model DocvItem {
+  id        String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String      @db.Uuid
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  section   DocvSection
+  position  Int
+  data      Json
+  createdAt DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime    @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, section, position])
+}
+
+model Skill {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug             String   @unique
+  name             String
+  nameAr           String?
+  needsTranslation Boolean  @default(false)
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  users UserSkill[]
+  jobs  JobSkill[]
+}
+
+model UserSkill {
+  id        String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String      @db.Uuid
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skillId   String      @db.Uuid
+  skill     Skill       @relation(fields: [skillId], references: [id])
+  source    SkillSource @default(manual)
+  position  Int
+  createdAt DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime    @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, skillId])
+}
+
+/// Follows a person or a company: exactly one followee column is set.
+model Follow {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  followerId        String   @db.Uuid
+  follower          User     @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+  followeeUserId    String?  @db.Uuid
+  followeeUser      User?    @relation("followeeUser", fields: [followeeUserId], references: [id], onDelete: Cascade)
+  followeeCompanyId String?  @db.Uuid
+  followeeCompany   Company? @relation(fields: [followeeCompanyId], references: [id], onDelete: Cascade)
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@index([followeeUserId])
+  @@index([followeeCompanyId])
+}
+
+model Circle {
+  id         String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerId    String        @db.Uuid
+  owner      User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// Set for the six default circles; null for circles the user adds
+  defaultKey Relationship?
+  label      String?
+  position   Int
+  createdAt  DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime      @default(now()) @updatedAt @db.Timestamptz(3)
+
+  connections Connection[]
+
+  @@unique([ownerId, defaultKey])
+}
+
+model ConnectionRequest {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fromId        String        @db.Uuid
+  from          User          @relation("requestFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  toId          String        @db.Uuid
+  to            User          @relation("requestTo", fields: [toId], references: [id], onDelete: Cascade)
+  relationship  Relationship
+  /// 10–300 characters
+  note          String
+  status        RequestStatus @default(pending)
+  respondedAt   DateTime?     @db.Timestamptz(3)
+  /// Set when the request came from a reply to a Bloom (#97); the FK arrives with Blooms (batch 11)
+  sourceBloomId String?       @db.Uuid
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime      @default(now()) @updatedAt @db.Timestamptz(3)
+
+  connections Connection[]
+
+  @@index([fromId, toId, respondedAt])
+}
+
+/// Two directed rows per pair, so each side keeps its own circle and label.
+model Connection {
+  ownerId      String             @db.Uuid
+  owner        User               @relation("connectionOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  otherId      String             @db.Uuid
+  other        User               @relation("connectionOther", fields: [otherId], references: [id], onDelete: Cascade)
+  relationship Relationship
+  circleId     String             @db.Uuid
+  circle       Circle             @relation(fields: [circleId], references: [id])
+  since        DateTime           @db.Timestamptz(3)
+  requestId    String?            @db.Uuid
+  request      ConnectionRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime           @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@id([ownerId, otherId])
+  @@index([otherId])
+}
+
+model Post {
+  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  authorUserId    String?        @db.Uuid
+  authorUser      User?          @relation("postAuthorUser", fields: [authorUserId], references: [id], onDelete: Cascade)
+  authorCompanyId String?        @db.Uuid
+  authorCompany   Company?       @relation(fields: [authorCompanyId], references: [id], onDelete: Cascade)
+  /// The person who pressed Post (a company member for company posts)
+  postedById      String         @db.Uuid
+  postedBy        User           @relation("postPostedBy", fields: [postedById], references: [id], onDelete: Cascade)
+  format          PostFormat
+  title           String?
+  body            String?
+  caption         String?
+  videoSeconds    Int?
+  jobId           String?        @db.Uuid
+  job             Job?           @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  visibility      PostVisibility @default(anyone)
+  topic           String?
+  /// Snapshot of the author's university when posted
+  university      String?
+  studentWork     Boolean        @default(false)
+  likeCount       Int            @default(0)
+  commentCount    Int            @default(0)
+  repostCount     Int            @default(0)
+  editedAt        DateTime?      @db.Timestamptz(3)
+  hiddenAt        DateTime?      @db.Timestamptz(3)
+  deletedAt       DateTime?      @db.Timestamptz(3)
+  createdAt       DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime       @default(now()) @updatedAt @db.Timestamptz(3)
+
+  nodes PostNode[]
+
+  @@index([authorUserId, createdAt(sort: Desc)])
+  @@index([authorCompanyId, createdAt(sort: Desc)])
+}
+
+/// One node of a ProNode thread (max 10 per post, 400 characters each).
+model PostNode {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  postId    String   @db.Uuid
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  position  Int
+  text      String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@unique([postId, position])
+}
+
+model Company {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name            String
+  initials        String
+  tagline         String        @default("")
+  industry        String        @default("")
+  size            String        @default("")
+  city            String        @default("")
+  website         String?
+  about           String        @default("")
+  /// Commercial Registration number; unique among companies that aren't rejected
+  crNumber        String?
+  workEmailDomain String?
+  status          CompanyStatus @default(draft)
+  approvedAt      DateTime?     @db.Timestamptz(3)
+  rejectionReason String?
+  followerCount   Int           @default(0)
+  hue             Int           @default(190)
+  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime      @default(now()) @updatedAt @db.Timestamptz(3)
+
+  members   CompanyMember[]
+  jobs      Job[]
+  posts     Post[]
+  followers Follow[]
+}
+
+/// One company per user in v1 (#44); exactly one owner per company.
+model CompanyMember {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId String    @db.Uuid
+  company   Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId    String    @unique @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      TeamRole
+  joinedVia JoinedVia
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@index([companyId])
+}
+
+model Job {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId      String    @db.Uuid
+  company        Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdById    String    @db.Uuid
+  createdBy      User      @relation(fields: [createdById], references: [id])
+  title          String
+  type           JobType
+  city           String
+  workMode       WorkMode  @default(onsite)
+  /// Monthly pay in OMR
+  payMin         Int?
+  payMax         Int?
+  unpaid         Boolean   @default(false)
+  hoursPerWeek   Int
+  /// "YYYY-MM"
+  startMonth     String
+  durationMonths Int?
+  description    String    @default("")
+  requirements   String?
+  field          String
+  autoMatch      Boolean   @default(false)
+  status         JobStatus @default(draft)
+  postedAt       DateTime? @db.Timestamptz(3)
+  endsAt         DateTime? @db.Timestamptz(3)
+  applicantCount Int       @default(0)
+  hiddenAt       DateTime? @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
+
+  skills       JobSkill[]
+  screening    ScreeningQuestion[]
+  applications Application[]
+  posts        Post[]
+
+  @@index([status, endsAt])
+  @@index([companyId])
+}
+
+model JobSkill {
+  jobId     String   @db.Uuid
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  skillId   String   @db.Uuid
+  skill     Skill    @relation(fields: [skillId], references: [id])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@id([jobId, skillId])
+}
+
+/// Max 3 per job (positions 0–2).
+model ScreeningQuestion {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  jobId     String   @db.Uuid
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  position  Int
+  text      String
+  required  Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  answers ApplicationAnswer[]
+
+  @@unique([jobId, position])
+}
+
+model Application {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  jobId             String    @db.Uuid
+  job               Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  applicantId       String    @db.Uuid
+  applicant         User      @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+  status            AppStatus @default(applied)
+  withPitch         Boolean   @default(false)
+  includePhone      Boolean   @default(false)
+  interviewAt       DateTime? @db.Timestamptz(3)
+  /// The match score when the person applied (#59). Null until server scoring exists (JOBS-03)
+  matchScoreAtApply Int?
+  seenByRecruiterAt DateTime? @db.Timestamptz(3)
+  lastStatusAt      DateTime  @default(now()) @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
+
+  answers ApplicationAnswer[]
+  events  ApplicationStatusEvent[]
+
+  @@unique([jobId, applicantId])
+  @@index([applicantId])
+}
+
+model ApplicationAnswer {
+  applicationId String            @db.Uuid
+  application   Application       @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  questionId    String            @db.Uuid
+  question      ScreeningQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answer        String
+  createdAt     DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime          @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@id([applicationId, questionId])
+}
+
+/// Full status history of an application.
+model ApplicationStatusEvent {
+  id            String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  applicationId String      @db.Uuid
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  fromStatus    AppStatus?
+  toStatus      AppStatus
+  /// Null for system changes (e.g. the job closing)
+  actorId       String?     @db.Uuid
+  actor         User?       @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@index([applicationId, createdAt])
+}
