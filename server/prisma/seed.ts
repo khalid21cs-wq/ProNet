@@ -11,6 +11,9 @@ if (env.APP_MODE === 'production') {
   process.exit(1);
 }
 
+const target = new URL(env.DATABASE_URL);
+console.log(`Seeding ${target.hostname}:${target.port || 5432}${target.pathname} as ${decodeURIComponent(target.username)}`);
+
 const db = getDb(env.DATABASE_URL);
 try {
   const counts = await seed(db);
