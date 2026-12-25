@@ -1,22 +1,35 @@
-// Opportunities on the real backend (DECISIONS #112): JOBS-01 list + tracker tiles. Courses and events stay
-// on the mock screens.
+// Opportunities on the real backend (DECISIONS #112): JOBS-01 list + tracker tiles, JOBS-02 job detail,
+// JOBS-03 apply and JOBS-04 tracker follow. Courses and events stay on the mock screens.
 // Match scores aren't computed on the server yet (JOBS-05), so no match % is shown here.
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Briefcase, ChevronRight } from 'lucide-react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { Briefcase, ChevronRight, Info } from 'lucide-react';
 import { useT } from '@/i18n';
+import { track } from '@/lib/analytics';
 import { api, useQuery, type Outputs } from '@/api/live';
 import type { AppStatus } from '@/types';
 import { CompanyLogo } from '@/components/Avatar';
 import { DataState } from '@/components/DataState';
-import { TabScreen } from '@/components/Layout';
-import { payLabel } from '@/components/Opp';
-import { Button, Chip, Chips } from '@/components/ui';
+import { Header, Screen, TabScreen } from '@/components/Layout';
+import { StatusPill, payLabel } from '@/components/Opp';
+import { Button, Chip, Chips, Notice } from '@/components/ui';
 
 type Card = Outputs['job']['list'][number];
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const pay = (j: { payMin: number | null; payMax: number | null; unpaid: boolean }) => ({ payMin: j.payMin ?? undefined, payMax: j.payMax ?? undefined, unpaid: j.unpaid });
 const skillLabel = (s: { name: string; nameAr: string | null }, lang: string) => (lang === 'ar' && s.nameAr ? s.nameAr : s.name);
+
+/** "Updated 3h ago" / "Updated just now" / "Updated 14 Dec": ago() gives "now" or a date at the ends. */
+function useSince() {
+  const { t, ago } = useT();
+  return (kind: 'updated' | 'posted', d: Date) => {
+    const s = (Date.now() - d.getTime()) / 1000;
+    if (s < 60) return t(kind === 'updated' ? 'opp.justNowUpdated' : 'opp.postedJustNow');
+    if (s >= 7 * 86400) return t(kind === 'updated' ? 'opp.updatedOn' : 'opp.postedOn', { t: ago(d.toISOString()) });
+    return t(kind === 'updated' ? 'opp.updated' : 'opp.posted', { t: ago(d.toISOString()) });
+  };
+}
 
 type JobChip = 'all' | 'jobs' | 'internship' | 'part_time' | 'full_time' | 'gig' | 'freelance';
 const CHIPS: JobChip[] = ['all', 'jobs', 'internship', 'part_time', 'full_time', 'gig', 'freelance'];
@@ -81,4 +94,81 @@ function LiveJobCard({ job }: { job: Card }) {
       </div>
     </div>
   );
+}
+
+/* ---------------- OP-02 · Job detail (JOBS-02) + OP-03 apply (JOBS-03) ---------------- */
+export function LiveJobDetail() {
+  const { id = '' } = useParams();
+  const { t, month, date } = useT();
+  const since = useSince();
+  const nav = useNavigate();
+  const [tab, setTab] = useState<'overview' | 'requirements' | 'company'>('overview');
+  const valid = UUID.test(id);
+  const q = useQuery(valid ? `job-${id}` : null, async () => {
+    const job = await api.job.get.query({ id });
+    track('job_viewed');
+    return job;
+  });
+  if (!valid || q.error === 'not_found') {
+    return <Screen header={<Header back fallback="/opportunities" />}><DataState q={{ ...q, status: 'ready' }} empty emptyTitle={t('opp.jobGone')}><span /></DataState></Screen>;
+  }
+  const job = q.data;
+  const app = job?.myApplication;
+  return (
+    <Screen header={<Header back fallback="/opportunities" />}
+      footer={!job ? null : app ? (
+        <button type="button" className="between card" onClick={() => nav('/applications')}><span className="row-sm"><StatusPill status={app.status} /></span><span className="link">{t('opp.viewStatus')}</span></button>
+      ) : job.status !== 'open' ? <Button block disabled>{job.status === 'draft' ? t('opp.draftJob') : t('opp.closed')}</Button> : (
+        <div className="row">
+          {/* Applying is JOBS-03 */}
+          <Button block disabled>{t('opp.applyDocv')}</Button>
+          {/* Asking opens a chat, which comes later (#81): shown, but disabled. */}
+          <Button variant="secondary" disabled style={{ minWidth: 140 }} title={t('opp.comingSoon')}>{t('opp.ask')} · {t('opp.comingSoon')}</Button>
+        </div>
+      )}>
+      <DataState q={q} skeleton="detail">
+        {job ? <>
+          <div className="pad stack">
+            <CompanyLogo company={job.company} size={72} />
+            <h1 className="title-xl">{job.title}</h1>
+            <div className="muted">{job.company.name} · {job.workMode === 'remote' ? t('opp.remote') : job.city}{job.postedAt ? ` · ${since('posted', job.postedAt)}` : ''} · {t('opp.applicants', { n: job.applicantCount })}</div>
+          </div>
+          <div className="pad-x"><div className="seg">{(['overview', 'requirements', 'company'] as const).map((k) => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t(`opp.tabs.${k}`)}</button>)}</div></div>
+          {tab === 'overview' ? (
+            <div className="pad stack-lg">
+              <div className="fact-grid">
+                <div className="fact"><div className="k">{t('opp.type')}</div><div className="v">{t(`jobType.${job.type}`)}</div></div>
+                <div className="fact"><div className="k">{t('opp.pay')}</div><div className={`v ${job.unpaid ? 'red' : ''}`}>{payLabel(t, pay(job))}</div></div>
+                <div className="fact"><div className="k">{t('opp.hours')}</div><div className="v">{t('units.hoursWeek', { n: job.hoursPerWeek })}</div></div>
+                <div className="fact"><div className="k">{t('opp.starts')}</div><div className="v">{month(job.startMonth)}</div></div>
+                <div className="fact"><div className="k">{t('opp.duration')}</div><div className="v">{job.durationMonths ? (job.durationMonths === 1 ? t('units.month') : t('units.months', { n: job.durationMonths })) : t('opp.permanent')}</div></div>
+                <div className="fact"><div className="k">{t('opp.location')}</div><div className="v">{job.workMode === 'remote' ? t('opp.remote') : job.workMode === 'hybrid' ? `${job.city} · ${t('opp.hybrid')}` : job.city}</div></div>
+              </div>
+              <section className="stack-sm"><h2 className="subtitle">{t('opp.aboutRole')}</h2><p style={{ margin: 0 }} dir="auto">{job.description}</p>
+                {job.endsAt ? <div className="small muted">{t('opp.closes', { d: date(job.endsAt.toISOString()) })}</div> : null}</section>
+            </div>
+          ) : tab === 'requirements' ? (
+            <div className="pad stack-lg">
+              {job.requirements ? <section className="stack-sm"><h2 className="subtitle">{t('ws.requirements')}</h2><div style={{ whiteSpace: 'pre-line' }} dir="auto">{job.requirements}</div></section> : null}
+              {job.skills.length ? <section className="stack-sm"><h2 className="subtitle">{t('opp.reqSkills')}</h2><SkillTags skills={job.skills} /></section> : null}
+              {job.screening.length ? <section className="stack-sm"><h2 className="subtitle">{t('opp.screening')}</h2>{job.screening.map((sq) => <div key={sq.id} className="card soft small" dir="auto">{sq.text}{sq.required ? <span className="red"> *</span> : <span className="muted"> · {t('opp.optional')}</span>}</div>)}</section> : null}
+              <section className="stack-sm"><h2 className="subtitle">{t('opp.field')}</h2><div>{t(`fields.${job.field}`)}</div></section>
+              <Notice tone="blue" icon={<Info size={18} />}>{t('opp.noPayRule')}</Notice>
+            </div>
+          ) : (
+            <div className="pad stack-lg">
+              <div className="row"><CompanyLogo company={job.company} size={56} /><div className="grow"><div className="bold">{job.company.name}</div><div className="small muted">{[job.company.industry, job.company.size, job.company.city].filter(Boolean).join(' · ')}</div></div></div>
+              {job.company.about ? <p style={{ margin: 0 }} dir="auto">{job.company.about}</p> : null}
+              <div className="row"><div className="grow"><div className="bold">{job.createdBy.firstName} {job.createdBy.lastName}</div><div className="small muted">{t('opp.recruiterFor')}</div></div></div>
+            </div>
+          )}
+        </> : null}
+      </DataState>
+    </Screen>
+  );
+}
+
+function SkillTags({ skills }: { skills: { slug: string; name: string; nameAr: string | null }[] }) {
+  const { lang } = useT();
+  return <div className="row-sm wrap">{skills.map((s) => <span key={s.slug} className="tag outline">{skillLabel(s, lang)}</span>)}</div>;
 }

@@ -1,4 +1,4 @@
-// JOBS-01 list + tracker: authorisation and visibility.
+// JOBS-01 list + tracker, JOBS-02 detail: authorisation and visibility.
 import { TRPCClientError } from '@trpc/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { getDb } from '../src/db.js';
@@ -18,7 +18,7 @@ async function failure(p: Promise<unknown>) {
 
 const DAY = 86_400_000;
 
-describe.skipIf(!hasDatabase)('jobs for candidates (JOBS-01)', () => {
+describe.skipIf(!hasDatabase)('jobs for candidates (JOBS-01, JOBS-02)', () => {
   const db = getDb(process.env.DATABASE_URL!);
   const deps = dbDeps(db);
   const f = jobFixtures(db, `${process.pid % 100000}`.padStart(5, '0'));
@@ -46,6 +46,7 @@ describe.skipIf(!hasDatabase)('jobs for candidates (JOBS-01)', () => {
     const anon = clientFor(appRouter, deps, new CookieJar());
     expect((await failure(anon.job.list.query())).appCode).toBe('auth.required');
     expect((await failure(anon.job.myApplications.query())).appCode).toBe('auth.required');
+    expect((await failure(anon.job.get.query({ id: open.id }))).appCode).toBe('auth.required');
   });
 
   it('list shows open jobs of approved companies only, with no match score', async () => {
@@ -58,7 +59,24 @@ describe.skipIf(!hasDatabase)('jobs for candidates (JOBS-01)', () => {
     expect(card).not.toHaveProperty('matchScore');
   });
 
-  it('the tracker lists my applications with their history, and applied jobs leave my list', async () => {
+  it('get answers not_found for jobs a candidate may not see, and validates the id', async () => {
+    const c = await api(student.id);
+    for (const id of Object.values(hidden)) expect((await failure(c.job.get.query({ id }))).appCode).toBe('not_found');
+    expect((await failure(c.job.get.query({ id: 'j_ns_fe' }))).appCode).toBe('validation');
+  });
+
+  it('company members can see their own drafts', async () => {
+    const job = await (await api(owner.id)).job.get.query({ id: hidden.draft! });
+    expect(job.status).toBe('draft');
+  });
+
+  it('get returns the details, screening questions and no application yet', async () => {
+    const job = await (await api(student.id)).job.get.query({ id: open.id });
+    expect(job.screening.map((q) => q.required)).toEqual([true, false]);
+    expect(job.myApplication).toBeNull();
+  });
+
+  it('the tracker lists my applications with their history; I still see a job I applied to after it closes', async () => {
     const other = await f.user();
     const app = await db.application.create({
       data: { jobId: open.id, applicantId: other.id, events: { create: [{ toStatus: 'applied', actorId: other.id }] } },
@@ -69,7 +87,15 @@ describe.skipIf(!hasDatabase)('jobs for candidates (JOBS-01)', () => {
     expect(mine[0]).toMatchObject({ id: app.id, status: 'applied', job: { id: open.id } });
     expect(mine[0]!.events.map((e) => e.toStatus)).toEqual(['applied']);
     expect((await c.job.list.query()).map((j) => j.id)).not.toContain(open.id);
-    // Someone else's applications never show up
+    expect((await c.job.get.query({ id: open.id })).myApplication).toMatchObject({ id: app.id, status: 'applied' });
     expect(await (await api(student.id)).job.myApplications.query()).toEqual([]);
+
+    await db.job.update({ where: { id: open.id }, data: { status: 'closed' } });
+    try {
+      expect((await c.job.get.query({ id: open.id })).status).toBe('closed');
+      expect((await failure((await api(student.id)).job.get.query({ id: open.id }))).appCode).toBe('not_found');
+    } finally {
+      await db.job.update({ where: { id: open.id }, data: { status: 'open' } });
+    }
   });
 });
