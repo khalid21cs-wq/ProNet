@@ -54,6 +54,7 @@ Sign-in, jobs, applying and the recruiter's applicants use the real API (DECISIO
 | `npm run typecheck` | Frontend and server |
 | `npm run db:reset` | Drops everything, re-applies migrations, seeds. Local database only unless explicitly allowed |
 | `npm run test:fresh` | All server tests on a brand-new local database |
+| `npm run demo:reset` | Removes the demo students' applications to the demo job and recounts it (test mode only; asks first) |
 | `npm run demo:passwords` | Sets `DEMO_PASSWORD` on the three demo accounts (test mode only; asks first) |
 | `npm run db:down` | Stops the database (data is kept in the `pronet-db` Docker volume) |
 | `curl http://127.0.0.1:3001/api/health` | `{"ok":true,"db":true,"appMode":"test"}` when everything is up |
