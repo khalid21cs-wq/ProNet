@@ -1,20 +1,24 @@
 // Opportunities on the real backend (DECISIONS #112): JOBS-01 list + tracker tiles, JOBS-02 job detail,
-// JOBS-03 apply and JOBS-04 tracker follow. Courses and events stay on the mock screens.
+// JOBS-03 apply; JOBS-04 tracker follows. Courses and events stay on the mock screens.
 // Match scores aren't computed on the server yet (JOBS-05), so no match % is shown here.
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { Briefcase, ChevronRight, Info } from 'lucide-react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Briefcase, ChevronRight, FileText, Info, Video } from 'lucide-react';
 import { useT } from '@/i18n';
+import { toast, useStore } from '@/store/store';
 import { track } from '@/lib/analytics';
-import { api, useQuery, type Outputs } from '@/api/live';
+import { api, errorCode, useQuery, type Outputs } from '@/api/live';
+import type { AppErrorCode } from '../../../shared/errors';
 import type { AppStatus } from '@/types';
 import { CompanyLogo } from '@/components/Avatar';
 import { DataState } from '@/components/DataState';
 import { Header, Screen, TabScreen } from '@/components/Layout';
 import { StatusPill, payLabel } from '@/components/Opp';
-import { Button, Chip, Chips, Notice } from '@/components/ui';
+import { Button, Chip, Chips, Notice, Switch, TextField } from '@/components/ui';
+import { Sheet } from '@/components/Overlays';
 
 type Card = Outputs['job']['list'][number];
+type Detail = Outputs['job']['get'];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const pay = (j: { payMin: number | null; payMax: number | null; unpaid: boolean }) => ({ payMin: j.payMin ?? undefined, payMax: j.payMax ?? undefined, unpaid: j.unpaid });
@@ -102,6 +106,7 @@ export function LiveJobDetail() {
   const { t, month, date } = useT();
   const since = useSince();
   const nav = useNavigate();
+  const [params, setParams] = useSearchParams();
   const [tab, setTab] = useState<'overview' | 'requirements' | 'company'>('overview');
   const valid = UUID.test(id);
   const q = useQuery(valid ? `job-${id}` : null, async () => {
@@ -114,14 +119,14 @@ export function LiveJobDetail() {
   }
   const job = q.data;
   const app = job?.myApplication;
+  const applyOpen = params.get('apply') === '1' && job && !app && job.status === 'open';
   return (
     <Screen header={<Header back fallback="/opportunities" />}
       footer={!job ? null : app ? (
         <button type="button" className="between card" onClick={() => nav('/applications')}><span className="row-sm"><StatusPill status={app.status} /></span><span className="link">{t('opp.viewStatus')}</span></button>
       ) : job.status !== 'open' ? <Button block disabled>{job.status === 'draft' ? t('opp.draftJob') : t('opp.closed')}</Button> : (
         <div className="row">
-          {/* Applying is JOBS-03 */}
-          <Button block disabled>{t('opp.applyDocv')}</Button>
+          <Button block onClick={() => setParams({ apply: '1' })}>{t('opp.applyDocv')}</Button>
           {/* Asking opens a chat, which comes later (#81): shown, but disabled. */}
           <Button variant="secondary" disabled style={{ minWidth: 140 }} title={t('opp.comingSoon')}>{t('opp.ask')} · {t('opp.comingSoon')}</Button>
         </div>
@@ -162,6 +167,7 @@ export function LiveJobDetail() {
               <div className="row"><div className="grow"><div className="bold">{job.createdBy.firstName} {job.createdBy.lastName}</div><div className="small muted">{t('opp.recruiterFor')}</div></div></div>
             </div>
           )}
+          {applyOpen ? <LiveApplySheet job={job} onClose={() => setParams({})} onApplied={() => { void q.refresh(); }} /> : null}
         </> : null}
       </DataState>
     </Screen>
@@ -171,4 +177,61 @@ export function LiveJobDetail() {
 function SkillTags({ skills }: { skills: { slug: string; name: string; nameAr: string | null }[] }) {
   const { lang } = useT();
   return <div className="row-sm wrap">{skills.map((s) => <span key={s.slug} className="tag outline">{skillLabel(s, lang)}</span>)}</div>;
+}
+
+function LiveApplySheet({ job, onClose, onApplied }: { job: Detail; onClose: () => void; onApplied: () => void }) {
+  const { t } = useT();
+  const me = useStore((s) => s.me);
+  const includePhonePref = useStore((s) => s.prefs.includePhoneOnPdf);
+  const [phone, setPhone] = useState(includePhonePref);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<AppErrorCode | null>(null);
+  const missing = job.screening.some((q) => q.required && !answers[q.id]?.trim());
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.job.applyFor.mutate({
+        jobId: job.id,
+        answers: job.screening.filter((q) => answers[q.id]?.trim()).map((q) => ({ questionId: q.id, answer: answers[q.id]!.trim() })),
+        withPitch: false,
+        includePhone: phone,
+      });
+      track('job_applied');
+      toast('toast.applicationSent');
+      onApplied();
+      onClose();
+    } catch (e) {
+      const code = errorCode(e);
+      if (code === 'job.alreadyApplied') { onApplied(); onClose(); return; }
+      setError(code);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Sheet open onClose={onClose} title={t('opp.applyTo', { c: job.company.name })} footer={<Button block disabled={missing} loading={busy} onClick={() => void submit()}>{t('opp.submit')}</Button>}>
+      <div className="stack">
+        <div className="choice on" style={{ cursor: 'default' }}>
+          <FileText size={22} className="teal" />
+          <div className="grow"><div className="bold">{t('opp.myDocv', { name: me ? `${me.firstName} ${me.lastName}` : '' })}</div><div className="small muted">{t('opp.docvAttached')}</div></div>
+        </div>
+        <div className="choice" style={{ cursor: 'default' }}>
+          <Video size={22} />
+          <div className="grow"><div>{t('opp.attachPitch')}</div><div className="xs muted">{t('opp.noPitch')}</div></div>
+          <Switch checked={false} disabled label={t('opp.attachPitch')} />
+        </div>
+        {job.screening.map((sq) => (
+          <TextField key={sq.id} label={`${sq.text}${sq.required ? ' *' : ` (${t('opp.optional')})`}`} value={answers[sq.id] ?? ''} onChange={(v) => setAnswers({ ...answers, [sq.id]: v })} multiline rows={3} max={1000} />
+        ))}
+        <div className="between" style={{ minHeight: 56 }}>
+          <div><div>{t('opp.includePhone')}</div><div className="xs muted">{t('opp.includePhoneHint')}</div></div>
+          <Switch checked={phone} onChange={setPhone} label={t('opp.includePhone')} />
+        </div>
+        {error ? <Notice tone="red" icon={<Info size={18} />}>{error === 'job.answerRequired' ? t('opp.answerRequired') : error === 'job.closed' ? t('opp.jobClosedNow') : t('states.errorBody')}</Notice> : null}
+        <p className="xs muted" style={{ margin: 0 }}>{t('opp.oneApp')}</p>
+      </div>
+    </Sheet>
+  );
 }

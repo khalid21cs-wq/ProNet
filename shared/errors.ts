@@ -9,6 +9,9 @@ export const APP_ERROR_CODES = [
   'auth.unavailable', // sign-in: right password, but the account is suspended, banned or being deleted
   'validation', // input failed the Zod schema
   'not_found',
+  'job.closed', // apply: the job is closed, hidden or no longer exists
+  'job.answerRequired', // apply: a required screening question has no answer
+  'job.alreadyApplied', // apply: one application per job
   'rate_limited',
   'internal', // anything unexpected; details are never sent to the client
 ] as const;
