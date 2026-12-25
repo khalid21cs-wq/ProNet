@@ -26,7 +26,8 @@
     "db:deploy": "npm run db:deploy -w @pronet/server",
     "db:seed": "npm run db:seed -w @pronet/server",
     "db:reset": "npm run db:reset -w @pronet/server",
-    "demo:passwords": "npm run demo:passwords -w @pronet/server"
+    "demo:passwords": "npm run demo:passwords -w @pronet/server",
+    "demo:reset": "npm run demo:reset -w @pronet/server"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans": "^5.3.0",

@@ -100,6 +100,21 @@ The three demo accounts are **khalsa.said** (student), **shatha.balushi** (backu
 3. Close the window.
 4. On the deployed site: sign in as `khalsa.said` with that password. You should land on Home. Settings → Sign out works.
 
-## 4. Before the demo
+## 4. Rehearse, then reset
 
-*Added with `demo:reset` and the demo script.*
+1. Rehearse the journey once on the deployed site, following `docs/DEMO_SCRIPT.md`.
+2. Put the demo back to its start. In a **new** PowerShell window:
+
+   ```powershell
+   cd "C:\Users\Asus\OneDrive\Desktop\Social media Application\ProNet_Design_System\ProNet_Design_System\ProNet\server"
+   $env:DATABASE_URL = "postgresql://prisma.uklaqmmajenzknlbzzfm:<PASSWORD>@<HOST>.pooler.supabase.com:5432/postgres?sslmode=no-verify"
+   npm run demo:reset
+   ```
+
+   - It shows the database (check: `pooler.supabase.com`, `REMOTE`) and each application it will remove.
+   - Type `yes`.
+   - It removes **only** khalsa.said's and shatha.balushi's applications to "Junior Front-end Developer" (with their answers and history), and recounts that job's applicants. Nothing else changes.
+   - Running it again says "Nothing to reset … The demo is ready."
+3. Close the window.
+
+If something goes wrong during the demo itself, sign in as **shatha.balushi** instead of khalsa.said: same journey, and she has applied to nothing.
