@@ -89,6 +89,84 @@ async def signin_part(page):
     await page.screenshot(path=out_path('demo', f'signin-recruiter-{TAG}.png'))
 
 
+DEMO_JOB = 'Junior Front-end Developer'
+
+
+async def jobs_part(page, user='khalsa.said', apply=False):
+    """Student: Opportunities -> the demo job -> (apply) -> tracker."""
+    await fresh(page)
+    await sign_in(page, user)
+    await page.wait_for_url('**/home', timeout=8000)
+    await page.goto(B + '/opportunities'); await page.wait_for_timeout(2500)
+    card = page.locator('.card', has_text=DEMO_JOB).first
+    ok('demo job is listed', await card.count() == 1)
+    ok('no match % on live cards', await page.locator('.match-ring').count() == 0)
+    await page.screenshot(path=out_path('demo', f'opportunities-{TAG}.png'))
+    await card.locator('button.btn.outline').click()
+    await page.wait_for_timeout(2000)
+    ok('job detail opens on a real id', '/job/' in page.url and len(page.url.split('/job/')[1]) >= 36, page.url)
+    ok('job detail shows the title', await page.locator('h1', has_text=DEMO_JOB).count() == 1)
+    await page.screenshot(path=out_path('demo', f'job-{TAG}.png'))
+    if not apply:
+        return
+    await page.locator('.footer button.btn.primary, footer button.btn.primary').first.click()
+    await page.wait_for_timeout(800)
+    sheet = page.locator('[role="dialog"]').last
+    submit = sheet.locator('button.btn.primary.block').last
+    ok('submit is disabled until the required answer', await submit.is_disabled())
+    await sheet.locator('textarea').first.fill('Northstar ships real products for real users, and I want to learn that way.')
+    await page.screenshot(path=out_path('demo', f'apply-{TAG}.png'))
+    await submit.click()
+    await page.wait_for_url('**/applications**', timeout=8000)
+    await page.wait_for_timeout(1500)
+    ok('tracker shows the new application', await page.locator('.card', has_text=DEMO_JOB).count() >= 1)
+    await page.screenshot(path=out_path('demo', f'tracker-{TAG}.png'))
+
+
+async def recruiter_part(page, applicant='Shatha', move=True):
+    """Recruiter: Manage jobs -> the demo job's applicants -> the candidate -> move to In review."""
+    await fresh(page)
+    await sign_in(page, 'noor.kindi')
+    await page.wait_for_url('**/workspace', timeout=8000)
+    await page.goto(B + '/workspace/jobs'); await page.wait_for_timeout(2500)
+    job = page.locator('.card', has_text=DEMO_JOB).first
+    ok('workspace lists the demo job', await job.count() == 1)
+    await page.screenshot(path=out_path('demo', f'ws-jobs-{TAG}.png'))
+    await job.locator('button.btn').first.click()
+    await page.wait_for_timeout(2500)
+    card = page.locator('button.card', has_text=applicant).first
+    ok(f'{applicant} is in the applicants list', await card.count() == 1)
+    ok('no match % for the recruiter', await page.locator('.match-ring').count() == 0)
+    await page.screenshot(path=out_path('demo', f'applicants-{TAG}.png'))
+    await card.click()
+    await page.wait_for_timeout(2500)
+    ok('candidate shows the answer', await page.locator('text=Northstar ships real products').count() >= 1)
+    await page.screenshot(path=out_path('demo', f'candidate-{TAG}.png'))
+    if not move:
+        return
+    await page.locator('.action-grid button', has_text='In review' if LANG == 'en' else 'قيد المراجعة').click()
+    await page.wait_for_timeout(2500)
+    ok('status moved to In review', await page.locator('.status-pill.st-in_review').count() >= 1)
+    await page.screenshot(path=out_path('demo', f'candidate-moved-{TAG}.png'))
+
+
+async def student_sees(page, status_cls, user='khalsa.said'):
+    await fresh(page)
+    await sign_in(page, user)
+    await page.wait_for_url('**/home', timeout=8000)
+    await page.goto(B + '/applications'); await page.wait_for_timeout(2500)
+    card = page.locator('.card', has_text=DEMO_JOB).first
+    ok(f'student tracker shows {status_cls}', await card.locator(f'.status-pill.st-{status_cls}').count() == 1)
+    await page.screenshot(path=out_path('demo', f'tracker-after-{TAG}.png'))
+
+
+async def journey_part(page):
+    """The whole demo (docs/DEMO_SCRIPT.md) as Khalsa and Noor. Run `npm run demo:reset` first and after."""
+    await jobs_part(page, 'khalsa.said', apply=True)
+    await recruiter_part(page, applicant='Khalsa', move=True)
+    await student_sees(page, 'in_review')
+
+
 async def main():
     if not PASSWORD:
         sys.exit('Set PRONET_DEMO_PASSWORD.')
@@ -99,6 +177,12 @@ async def main():
         page.on('pageerror', lambda e: errors.append(str(e)))
         if PART in ('all', 'signin'):
             await signin_part(page)
+        if PART == 'jobs':
+            await jobs_part(page)
+        if PART == 'apply':
+            await jobs_part(page, os.environ.get('PRONET_APPLY_AS', 'shatha.balushi'), apply=True)
+        if PART == 'recruiter':
+            await recruiter_part(page)
         if PART in ('all', 'journey') and 'journey_part' in globals():
             await globals()['journey_part'](page)
         ok('no page errors', not errors, '; '.join(errors)[:300])
