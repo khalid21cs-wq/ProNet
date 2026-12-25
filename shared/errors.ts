@@ -12,6 +12,8 @@ export const APP_ERROR_CODES = [
   'job.closed', // apply: the job is closed, hidden or no longer exists
   'job.answerRequired', // apply: a required screening question has no answer
   'job.alreadyApplied', // apply: one application per job
+  'application.badMove', // recruiter: that status change isn't allowed from the current status
+  'application.changed', // recruiter: someone changed the application meanwhile; reload
   'rate_limited',
   'internal', // anything unexpected; details are never sent to the client
 ] as const;
