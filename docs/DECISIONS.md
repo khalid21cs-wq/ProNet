@@ -223,6 +223,7 @@ Full plan: [BACKEND_PLAN.md](BACKEND_PLAN.md).
 | 104 | Seed ids are version-5 UUIDs derived from the mock ids (`seedId('user', 'u_khalsa')`), and the seed only inserts missing rows | Re-running never duplicates or overwrites, and mock and database stay in step |
 | 105 | Error responses never include stack traces, not even in development; unexpected errors are logged on the server | A test showed internal messages reaching the client when `NODE_ENV=development` |
 | 106 | `npm run test:fresh` runs the tests on a newly created local `pronet_test` database with all migrations; it refuses any non-local database | Tests don't depend on leftover dev data; this is what CI will run |
+| 107 | `noindex`: every page carries `<meta name="robots" content="noindex, nofollow">`, and the Vercel config adds an `X-Robots-Tag: noindex, nofollow` header to every response, API included. No `robots.txt` `Disallow`, because it would stop crawlers from reading the noindex | A link shared by mistake never lands in search results (#77) |
 
 Commit format and squash merges are in #84; the regions and the two Supabase projects are in #73; the Outbox visibility is in #78.
 
