@@ -5,6 +5,8 @@ import { ago } from '@/data/mock';
 import { RULES, containsBanned, hoursSince } from '@/lib/rules';
 import { me, meId, companyVerified, isConnected } from '@/lib/selectors';
 import { track } from '@/lib/analytics';
+import { LIVE } from '@/api/live';
+import { signOutLive } from '@/api/session';
 import type {
   AppStatus, Audience, Bloom, BloomType, Job, Lang, Message, Persona, Post, ProNodeItem, Relationship, ReportReason, ReportTarget,
   SectionItem, SectionKey, TeamRole, User,
@@ -16,7 +18,11 @@ type Result = { ok: true } | { ok: false; error: string };
 /* ---------- session / persona ---------- */
 export function setLang(lang: Lang) { update((d) => { d.lang = lang; d.langChosen = true; }); }
 export function signIn() { update((d) => { d.authed = true; d.signin = { failures: 0, lastUser: d.signin.lastUser }; }); }
-export function signOut() { update((d) => { d.authed = false; d.actingAs = 'personal'; }); }
+export function signOut() {
+  // With the backend on, the server ends the session too (AUTH-01).
+  if (LIVE) void signOutLive().catch(() => {});
+  update((d) => { d.authed = false; d.actingAs = 'personal'; d.me = undefined; });
+}
 
 export function setPersona(p: Persona) {
   update((d) => {

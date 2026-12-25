@@ -238,6 +238,7 @@ model User {
   jobsCreated       Job[]
   applications      Application[]
   statusEventsActed ApplicationStatusEvent[]
+  sessions          Session[]
 }
 
 model Profile {
@@ -585,4 +586,25 @@ model ApplicationStatusEvent {
   createdAt     DateTime    @default(now()) @db.Timestamptz(3)
 
   @@index([applicationId, createdAt])
+}
+
+/// A signed-in device (AUTH-01). The cookie holds a random token; only its SHA-256 hash is stored.
+model Session {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String    @db.Uuid
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// SHA-256 of the cookie token, hex
+  tokenHash    String    @unique
+  /// From the User-Agent, shortened (AUTH-05 shows it)
+  device       String?
+  city         String?
+  ip           String?
+  lastActiveAt DateTime  @default(now()) @db.Timestamptz(3)
+  /// 30 days after sign-in
+  expiresAt    DateTime  @db.Timestamptz(3)
+  revokedAt    DateTime? @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
 }

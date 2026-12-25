@@ -1,6 +1,8 @@
 import { Suspense, lazy, type ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useStore } from '@/store/store';
+import { LIVE } from '@/api/live';
+import { Skeleton } from '@/components/DataState';
 import * as On from './screens/onboarding/Onboarding';
 import { Compose, Home, Notifications, PostDetail } from './screens/home/Home';
 import { BloomViewer, CreateBloom } from './screens/blooms/Blooms';
@@ -18,6 +20,9 @@ const DevPage = __PROTOTYPE__ ? lazy(() => import('./dev/DevPanel').then((m) => 
 
 function Auth({ children }: { children: ReactNode }) {
   const authed = useStore((s) => s.authed);
+  const checked = useStore((s) => s.sessionChecked);
+  // Wait for the server to say who is signed in, instead of flashing the welcome screen.
+  if (LIVE && !checked) return <Skeleton kind="detail" />;
   return authed ? <>{children}</> : <Navigate to="/welcome" replace />;
 }
 

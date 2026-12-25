@@ -7,6 +7,9 @@ import { RULES, ageFrom, emailDomain, formatOmaniMobile, isEmail, isOmaniMobile,
 import { profileStrength } from '@/lib/selectors';
 import { track } from '@/lib/analytics';
 import { setLang, setPersona, signIn, verifyUniversity } from '@/store/actions';
+import { LIVE, errorCode } from '@/api/live';
+import { homeOf, signInLive } from '@/api/session';
+import type { AppErrorCode } from '../../../shared/errors';
 import type { Goal, WhoYouAre } from '@/types';
 import { Avatar, FlowerMark, VerifyBadge } from '@/components/Avatar';
 import { Header, Screen } from '@/components/Layout';
@@ -22,7 +25,8 @@ export function Splash() {
   const authed = useStore((s) => s.authed);
   const langChosen = useStore((s) => s.langChosen);
   const toWorkspace = useStore((s) => s.persona === 'recruiter_verified' && s.actingAs === 'company');
-  const next = () => nav(authed ? (toWorkspace ? '/workspace' : '/home') : langChosen ? '/welcome' : '/language', { replace: true });
+  const waiting = useStore((s) => LIVE && !s.sessionChecked);
+  const next = () => !waiting && nav(authed ? (toWorkspace ? '/workspace' : '/home') : langChosen ? '/welcome' : '/language', { replace: true });
   useEffect(() => { const id = setTimeout(next, 2000); return () => clearTimeout(id); }); // ≤ 2s, tap to skip
   return (
     <div className="screen splash" onClick={next} role="button" aria-label={t('onb.skipSplash')} tabIndex={0} onKeyDown={next}>
@@ -467,9 +471,27 @@ export function SignIn() {
   const [id, setId] = useState(params.get('u') ?? si.lastUser ?? '');
   const [pw, setPw] = useState('');
   const [wrong, setWrong] = useState(false);
-  const locked = (si.lockedUntil ?? 0) > Date.now();
+  const [busy, setBusy] = useState(false);
+  const [liveError, setLiveError] = useState<AppErrorCode | null>(null);
+  // With the backend on, the server checks the password (AUTH-01); the lockout comes with AUTH-02.
+  const locked = !LIVE && (si.lockedUntil ?? 0) > Date.now();
   const left = RULES.signin.maxFailures - si.failures;
+  const submitLive = async () => {
+    setBusy(true);
+    setLiveError(null);
+    try {
+      const me = await signInLive(id, pw);
+      nav(homeOf(me), { replace: true });
+    } catch (e) {
+      const code = errorCode(e);
+      setLiveError(code);
+      setWrong(code === 'auth.invalid' || code === 'validation');
+    } finally {
+      setBusy(false);
+    }
+  };
   const submit = () => {
+    if (LIVE) { if (!busy) void submitLive(); return; }
     if (locked) return;
     const known = DEMO.users.includes(id.trim().toLowerCase()) || /^\+?968?\s?[79]\d{3}\s?\d{4}$/.test(id.trim()) || isEmail(id);
     if (known && pw === DEMO.password) {
@@ -493,17 +515,19 @@ export function SignIn() {
         <TextField label={t('onb.idLabel')} value={id} onChange={setId} autoComplete="username" dir="auto" />
         <div className="stack-sm">
           <TextField label={t('onb.password')} value={pw} onChange={(v) => { setPw(v); }} toggleShow autoComplete="current-password" onEnter={submit}
-            error={wrong && !locked ? t('onb.wrongPw', { n: left }) : null} />
+            error={wrong && !locked ? (LIVE ? t('onb.wrongCreds') : t('onb.wrongPw', { n: left })) : null} />
           <button type="button" className="link" style={{ justifySelf: 'end' }} onClick={() => nav('/reset')}>{t('onb.forgot')}</button>
         </div>
         {locked ? <Notice tone="red" icon={<Clock size={18} />}>{t('onb.lockedMsg', { n: RULES.signin.lockMinutes })}</Notice> : null}
+        {liveError === 'auth.unavailable' ? <Notice tone="red" icon={<Info size={18} />}>{t('onb.unavailable')}</Notice> : null}
+        {liveError && !['auth.invalid', 'auth.unavailable', 'validation'].includes(liveError) ? <Notice tone="red" icon={<Info size={18} />}>{t('states.errorBody')}</Notice> : null}
         {wrong || locked ? (
           <button type="button" className="card red" style={{ textAlign: 'start' }} onClick={() => nav('/reset')}>
             <div className="bold">{t('onb.cantRemember')}</div><div className="row-sm">{t('onb.resetFast')} <ArrowRight size={16} className="flip" /></div>
           </button>
         ) : null}
-        <Button block disabled={!id || !pw || locked} onClick={submit}>{wrong ? t('act.tryAgain') : t('onb.signIn')}</Button>
-        <p className="xs faint center" style={{ margin: 0 }}>{t('onb.demoSignin', { user: DEMO.users[0], rec: DEMO.users[1], pw: DEMO.password })}</p>
+        <Button block disabled={!id || !pw || locked} loading={busy} onClick={submit}>{wrong ? t('act.tryAgain') : t('onb.signIn')}</Button>
+        {!LIVE ? <p className="xs faint center" style={{ margin: 0 }}>{t('onb.demoSignin', { user: DEMO.users[0], rec: DEMO.users[1], pw: DEMO.password })}</p> : null}
       </div>
     </Screen>
   );

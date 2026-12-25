@@ -2,7 +2,8 @@
 // only, so it's safe), then checks it can run twice and covers the cases stories will need.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { getDb } from '../src/db.js';
-import { seedId } from '../prisma/seed/ids.js';
+import { DEMO, DEMO_ACCOUNT_IDS, DEMO_JOB_ID } from '../prisma/seed/demo.js';
+import { companyId, seedId, userId } from '../prisma/seed/ids.js';
 import { buildSeed, seed } from '../prisma/seed/index.js';
 import { hasDatabase } from './helpers.js';
 
@@ -20,6 +21,30 @@ describe('seed ids', () => {
       const ids = rows.map((r: { id: string }) => r.id);
       expect(new Set(ids).size, name).toBe(ids.length);
     }
+  });
+});
+
+describe('demo data (26 Dec 2026)', () => {
+  const d = buildSeed();
+  it('has the three demo accounts, all active, without passwords in the seed', () => {
+    for (const id of DEMO_ACCOUNT_IDS) {
+      const u = d.users.find((x) => x.id === id);
+      expect(u, id).toBeDefined();
+      expect(u!.accountStatus ?? 'active').toBe('active');
+      expect(u!.passwordHash ?? null).toBeNull();
+    }
+  });
+  it('the demo job is open at Northstar, which the recruiter owns, with a required first question', () => {
+    const job = d.jobs.find((j) => j.id === DEMO_JOB_ID)!;
+    expect(job.status).toBe('open');
+    expect(job.companyId).toBe(companyId('co_northstar'));
+    expect(d.companies.find((c) => c.id === job.companyId)!.status).toBe('approved');
+    expect(d.members.find((m) => m.userId === userId(DEMO.recruiter))).toMatchObject({ companyId: job.companyId, role: 'owner' });
+    expect(d.screening.filter((q) => q.jobId === DEMO_JOB_ID).sort((a, b) => a.position - b.position)[0]!.required).toBe(true);
+  });
+  it('the student has not applied to the demo job, and the backup has applied to nothing', () => {
+    expect(d.applications.some((a) => a.jobId === DEMO_JOB_ID && a.applicantId === userId(DEMO.student))).toBe(false);
+    expect(d.applications.some((a) => a.applicantId === userId(DEMO.backup))).toBe(false);
   });
 });
 

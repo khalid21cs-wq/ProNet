@@ -2,6 +2,7 @@
 // When the backend exists, replace reads with API calls (src/api) and keep only session/UI state here.
 import { useSyncExternalStore } from 'react';
 import * as seed from '@/data/mock';
+import type { Me } from '@/api/live';
 import type {
   AdminSettings, Application, Bloom, Chat, Comment, Company, Connection, Course, Docv, EventItem, Goal,
   Invitation, Job, Lang, Notif, OpportunityInvite, Persona, Post, Report, Session, TeamRole, User, ViewProfile, WhoYouAre,
@@ -28,6 +29,10 @@ export interface State {
   lang: Lang;
   langChosen: boolean;
   authed: boolean;
+  /** The real signed-in account (AUTH-01), when the backend is on (src/api/live.ts). */
+  me?: Me;
+  /** False until the server has said who is signed in (never persisted as true). */
+  sessionChecked: boolean;
   persona: Persona;
   actingAs: 'personal' | 'company';
   viewProfile: ViewProfile;
@@ -62,7 +67,7 @@ const VERSION = 9;
 
 export function initialState(): State {
   return {
-    version: VERSION, lang: 'en', langChosen: false, authed: false, persona: 'student', actingAs: 'personal',
+    version: VERSION, lang: 'en', langChosen: false, authed: false, sessionChecked: false, persona: 'student', actingAs: 'personal',
     viewProfile: 'student', dev: { force: 'none', panel: true }, signup: {}, signin: { failures: 0 },
     prefs: {
       hideFromSearch: false, includePhoneOnPdf: false, readReceipts: true, thiqaNotify: false, jobAlerts: 'daily',
@@ -96,7 +101,7 @@ function load(): State {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const s = JSON.parse(raw) as State;
-      if (s.version === VERSION) return { ...s, toast: undefined };
+      if (s.version === VERSION) return { ...s, toast: undefined, sessionChecked: false };
     }
   } catch { /* storage unavailable — fall back to seed */ }
   return initialState();

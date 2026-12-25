@@ -14,9 +14,11 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "db:reset": "tsx scripts/db-reset.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "demo:passwords": "tsx scripts/demo-passwords.ts"
   },
   "dependencies": {
+    "@node-rs/argon2": "^2.2.2",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@trpc/server": "^11.36.14",

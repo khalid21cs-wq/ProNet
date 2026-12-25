@@ -5,6 +5,8 @@
 export const APP_ERROR_CODES = [
   'auth.required', // no valid session
   'auth.forbidden', // signed in, but not allowed
+  'auth.invalid', // sign-in: unknown account or wrong password (one answer for both)
+  'auth.unavailable', // sign-in: right password, but the account is suspended, banned or being deleted
   'validation', // input failed the Zod schema
   'not_found',
   'rate_limited',

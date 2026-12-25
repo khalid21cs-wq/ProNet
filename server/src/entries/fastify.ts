@@ -22,7 +22,7 @@ export function buildServer(deps: Deps): FastifyInstance {
 
   const trpcOptions: FastifyTRPCPluginOptions<AppRouter>['trpcOptions'] = {
     router: appRouter,
-    createContext: ({ req }) => createContext(deps, toHeaders(req.headers)),
+    createContext: ({ req, res }) => createContext(deps, toHeaders(req.headers), (c) => void res.header('set-cookie', c)),
     onError: logUnexpected,
   };
   app.register(fastifyTRPCPlugin, { prefix: '/api/trpc', trpcOptions });

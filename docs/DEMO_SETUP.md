@@ -83,7 +83,22 @@ This project acts as **pronet-test** for the demo (DECISIONS #108). It holds tes
 
 ## 3. Sign-in for the demo accounts
 
-*Added when AUTH-01 is merged.*
+The three demo accounts are **khalsa.said** (student), **shatha.balushi** (backup student) and **noor.kindi** (recruiter, Northstar). The seed gives them no password. You choose one, and it never goes into git.
+
+1. Pick a demo password: 8+ characters, with a number and an uppercase letter. Keep it in your password manager.
+2. In a **new** PowerShell window (same Supabase strings as step 1.5):
+
+   ```powershell
+   cd "C:\Users\Asus\OneDrive\Desktop\Social media Application\ProNet_Design_System\ProNet_Design_System\ProNet\server"
+   $env:DATABASE_URL  = "postgresql://prisma.uklaqmmajenzknlbzzfm:<PASSWORD>@<HOST>.pooler.supabase.com:5432/postgres?sslmode=no-verify"
+   $env:DEMO_PASSWORD = "<the demo password>"
+   npm run demo:passwords
+   ```
+
+   - It prints the database and the three accounts. Check that it says `pooler.supabase.com` and `REMOTE`, then type `yes`.
+   - Expected: "Done: 3 accounts can sign in with DEMO_PASSWORD."
+3. Close the window.
+4. On the deployed site: sign in as `khalsa.said` with that password. You should land on Home. Settings → Sign out works.
 
 ## 4. Before the demo
 
