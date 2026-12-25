@@ -41,13 +41,19 @@ async def set_lang(page):
 
 async def sign_in(page, user):
     await page.goto(B + '/signin')
-    await page.wait_for_timeout(400)
-    await set_lang(page)
-    await page.reload()
     await page.wait_for_selector('input[autocomplete="username"]')
     await page.fill('input[autocomplete="username"]', user)
     await page.fill('input[autocomplete="current-password"]', PASSWORD)
     await page.click('button.btn.primary.block')
+    # The app saves its state after sign-in; switch the language then (the session survives the reload).
+    await page.wait_for_function("() => !location.hash.includes('/signin')", timeout=8000)
+    await page.wait_for_timeout(500)
+    await set_lang(page)
+    await page.reload()
+    await page.wait_for_timeout(1500)
+    lang = await page.evaluate("document.documentElement.lang")
+    if lang != LANG:
+        ok(f'app language is {LANG}', False, lang)
 
 
 async def signin_part(page):
