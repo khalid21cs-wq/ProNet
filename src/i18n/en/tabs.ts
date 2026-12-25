@@ -21,6 +21,8 @@ const tabs = {
       profile: { full: 'Profile strength {n}%', half: 'Profile strength {n}%', none: 'Complete your profile' },
     },
     aboutRole: 'About the role', closes: 'Closes on {d}', reqSkills: 'Required skills', youVouched: 'You · vouched', youUnvouched: 'You · not vouched', youMissing: 'Missing',
+    comingSoon: 'Coming soon', justNowUpdated: 'Updated just now', updatedOn: 'Updated {t}', postedOn: 'Posted {t}', postedJustNow: 'Posted just now', answerRequired: 'Answer the questions marked * to apply.', jobClosedNow: 'This job is no longer taking applications.',
+    docvAttached: 'Your DOCV is attached', noAppsYetLive: 'Apply to a job and follow every step here.',
     screening: 'Screening questions', optional: 'optional', field: 'Field', noPayRule: 'ProNet never allows jobs that ask candidates for money. Report it if anyone does.',
     recruiterFor: 'Recruiter for this job', viewCompany: 'View company page', askTitle: 'Message the recruiter',
     askBody: 'Recruiters can message people who applied to their jobs. Apply first and {name} can reply to you — or send a connection request.',
